@@ -13,6 +13,7 @@ type AdminMenu =
   | 'finance'
   | 'student-management'
   | 'class-teaching-schedules'
+| 'class-replacements'
 
 type Props = {
   onSelect: (menu: AdminMenu) => void
@@ -38,6 +39,7 @@ const menus: {
   { id: 'finance', title: 'Keuangan Madrasah', description: 'Catat pemasukan SPP dan lihat laporan keuangan', symbol: 'Rp' },
   { id: 'student-management', title: 'Data Santri', description: 'Pendaftaran, identitas, program, dan penempatan kelas santri', symbol: '♟' },
   { id: 'class-teaching-schedules', title: 'Pengaturan Jadwal Mengajar Kelas', description: 'Atur mata pelajaran, kelas, guru pengampu, dan jadwal mengajar santri', symbol: '▦' },
+  { id: 'class-replacements', title: 'Guru Pengganti Kelas', description: 'Atur guru pengganti untuk jadwal mengajar santri', symbol: '⇄' },
 ]
 
 export default function AdminNavigation({ onSelect }: Props) {
