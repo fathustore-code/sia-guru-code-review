@@ -22,6 +22,7 @@ import FinanceManagement from './FinanceManagement'
 import StudentManagement from './StudentManagement'
 import StudentAttendance from './StudentAttendance'
 import ClassTeachingScheduleManagement from './ClassTeachingScheduleManagement'
+import ClassReplacementManagement from './ClassReplacementManagement'
 
 type UserRole = 'admin' | 'principal' | 'teacher'
 
@@ -227,6 +228,7 @@ function App() {
           {isAdmin && activeMenu === 'leave-approval' && <LeaveApproval />}
           {isAdmin && activeMenu === 'qr-settings' && <QRManager />}
           {isAdmin && activeMenu === 'teacher-schedules' && <TeacherScheduleManagement />}
+          {isAdmin && activeMenu === 'class-replacements' && <ClassReplacementManagement />}
           {isAdmin && activeMenu === 'schedule-documents' && (
             <TeachingScheduleDocuments role={profile.role} />
           )}
