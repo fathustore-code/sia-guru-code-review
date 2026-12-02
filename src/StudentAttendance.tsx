@@ -107,7 +107,7 @@ export default function StudentAttendance() {
       p_student_class_teaching_schedule_id:activeSchedule.id,p_meeting_date:date,p_replacement_assignment_id:activeSchedule.replacement_assignment_id??null
     })
     if(e){setError(`Tidak dapat membuka absensi: ${e.message}`);setBusy(false);return}
-    const {data:roster,error:r}=await supabase.rpc('get_student_class_attendance_roster_v1',{p_student_class_teaching_schedule_id:chosen.id,p_meeting_date:date})
+    const {data:roster,error:r}=await supabase.rpc('get_student_class_attendance_roster_v1',{p_student_class_teaching_schedule_id:activeSchedule.id,p_meeting_date:date})
     if(r){setError(`Gagal mengambil daftar santri: ${r.message}`);setBusy(false);return}
     const sid=(roster??[]).find((x:any)=>x.session_id)?.session_id??opened
     const list=(roster??[]).map((x:any)=>({student_id:x.student_id,student_number:x.student_number,full_name:x.full_name,attendance_status:x.attendance_status??'',individual_note:x.individual_note??''}))
