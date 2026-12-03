@@ -42,7 +42,6 @@ export default function ClassTeachingScheduleManagement() {
   const [classId, setClassId] = useState('')
   const [subjectId, setSubjectId] = useState('')
   const [editingClassSubjectId, setEditingClassSubjectId] = useState('')
-  const [editingClassSubjectName, setEditingClassSubjectName] = useState('')
   const [classSubjectId, setClassSubjectId] = useState('')
   const [teacherId, setTeacherId] = useState('')
   const [day, setDay] = useState('1')
