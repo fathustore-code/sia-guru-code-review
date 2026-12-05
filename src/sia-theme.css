@@ -1,0 +1,162 @@
+/* SIA GURU DARS — shared component polish
+   Visual-only overrides. Does not change data, permissions, or attendance logic. */
+
+:root {
+  --sia-green: #087447;
+  --sia-green-dark: #075b39;
+  --sia-green-soft: #eaf5ef;
+  --sia-gold: #c69a35;
+  --sia-ink: #17352a;
+  --sia-muted: #718078;
+  --sia-line: #e5eee9;
+  --sia-surface: #ffffff;
+  --sia-page: #f6f9f7;
+}
+
+#root button,
+#root input,
+#root select,
+#root textarea {
+  font: inherit;
+}
+
+#root button {
+  border-radius: 10px;
+  transition: filter .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+#root button:not(:disabled) {
+  cursor: pointer;
+}
+
+#root button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+#root button:focus-visible,
+#root input:focus-visible,
+#root select:focus-visible,
+#root textarea:focus-visible {
+  outline: 3px solid var(--sia-focus, rgba(8, 116, 71, .2));
+  outline-offset: 2px;
+}
+
+#root input,
+#root select,
+#root textarea {
+  max-width: 100%;
+  border-radius: 9px;
+}
+
+#root table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#root th {
+  color: var(--sia-green-dark);
+  font-weight: 700;
+}
+
+#root td,
+#root th {
+  vertical-align: middle;
+}
+
+#root img {
+  max-width: 100%;
+  height: auto;
+}
+
+#root .attendance-summary {
+  color: var(--sia-ink);
+}
+
+#root .attendance-summary button,
+#root button[class~="bg-blue-600"],
+#root button[class~="bg-blue-500"],
+#root button[class~="bg-blue-700"] {
+  background-color: var(--sia-green) !important;
+  border-color: var(--sia-green) !important;
+  color: #fff !important;
+}
+
+#root button[class~="bg-blue-600"]:hover,
+#root button[class~="bg-blue-500"]:hover,
+#root button[class~="bg-blue-700"]:hover {
+  background-color: var(--sia-green-dark) !important;
+}
+
+#root [class~="text-gray-500"],
+#root [class~="text-gray-600"],
+#root [class~="text-slate-600"] {
+  color: var(--sia-muted);
+}
+
+#root [class~="text-gray-800"],
+#root [class~="text-gray-700"],
+#root [class~="text-slate-800"] {
+  color: var(--sia-ink);
+}
+
+#root [class~="border-gray-200"],
+#root [class~="border-gray-300"],
+#root [class~="border-slate-200"] {
+  border-color: var(--sia-line);
+}
+
+#root [class~="bg-gray-50"],
+#root [class~="bg-slate-50"] {
+  background-color: var(--sia-page);
+}
+
+#root [class~="bg-blue-50"] {
+  background-color: var(--sia-green-soft);
+}
+
+#root [class~="text-blue-600"],
+#root [class~="text-blue-700"] {
+  color: var(--sia-green);
+}
+
+#root [class~="border-blue-200"],
+#root [class~="border-blue-300"] {
+  border-color: #c8dfd1;
+}
+
+@media (max-width: 640px) {
+  #root {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #root input,
+  #root select,
+  #root textarea {
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  #root button {
+    min-height: 40px;
+  }
+
+  #root table {
+    font-size: 13px;
+  }
+
+  #root section,
+  #root [class~="rounded-xl"] {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root *,
+  #root *::before,
+  #root *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
