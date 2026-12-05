@@ -1,0 +1,372 @@
+/* SIA GURU DARS — FINAL shared page polish
+   Visual-only layer. Keeps all React handlers, Supabase queries, permissions,
+   attendance calculations, honor calculations, and exports unchanged. */
+
+:root {
+  --sia-green: #087447;
+  --sia-green-dark: #075b39;
+  --sia-green-soft: #eaf5ef;
+  --sia-gold: #c69a35;
+  --sia-ink: #17352a;
+  --sia-text: #40564a;
+  --sia-muted: #718078;
+  --sia-line: #e5eee9;
+  --sia-surface: #ffffff;
+  --sia-page: #f6f9f7;
+}
+
+/* Shared foundations */
+#root { color: var(--sia-text); }
+#root h1, #root h2, #root h3, #root h4 {
+  color: var(--sia-ink);
+  letter-spacing: -0.018em;
+}
+#root h1, #root h2 { font-weight: 800; }
+#root h3, #root h4 { font-weight: 700; }
+#root p { line-height: 1.55; }
+#root button {
+  min-height: 40px;
+  font: inherit;
+  font-weight: 650;
+  border-radius: 10px;
+  transition: background-color .16s ease, border-color .16s ease,
+    box-shadow .16s ease, transform .16s ease, filter .16s ease;
+}
+#root button:not(:disabled) { cursor: pointer; }
+#root button:not(:disabled):active { transform: translateY(1px); }
+#root button:focus-visible, #root input:focus-visible,
+#root select:focus-visible, #root textarea:focus-visible {
+  outline: 3px solid rgba(8, 116, 71, .20);
+  outline-offset: 2px;
+}
+#root input, #root select, #root textarea {
+  max-width: 100%;
+  border-radius: 9px;
+}
+#root textarea { min-height: 88px; }
+#root table { width: 100%; border-collapse: separate; border-spacing: 0; }
+#root th { color: var(--sia-green-dark); font-weight: 750; }
+#root th, #root td { vertical-align: middle; }
+#root img { max-width: 100%; height: auto; }
+
+/* Honor Management — scope is limited to its unique page heading/layout. */
+#root .space-y-6:has(> div > h2.text-2xl) {
+  color: var(--sia-ink);
+  padding-bottom: 20px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div:first-child {
+  padding: 4px 2px 12px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div:first-child h2 {
+  font-size: clamp(22px, 5vw, 28px);
+  line-height: 1.2;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div:first-child p {
+  color: var(--sia-muted);
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--sia-line) !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 5px 18px rgba(20, 65, 45, .055);
+  padding: 18px !important;
+}
+#root .space-y-6:has(> div > h2.text-2xl) h3 {
+  font-size: 17px;
+  line-height: 1.35;
+}
+#root .space-y-6:has(> div > h2.text-2xl) label {
+  display: block;
+  margin: 0 0 8px;
+  color: #355647;
+  font-size: 13px;
+  font-weight: 700;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border:nth-child(2) > div {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+#root .space-y-6:has(> div > h2.text-2xl) input,
+#root .space-y-6:has(> div > h2.text-2xl) select,
+#root .space-y-6:has(> div > h2.text-2xl) textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid #d8e6de;
+  border-radius: 11px;
+  background: #fbfdfb;
+  color: var(--sia-ink);
+  padding: 11px 13px;
+  font-size: 15px;
+  line-height: 1.45;
+  box-shadow: inset 0 1px 2px rgba(20, 65, 45, .025);
+}
+#root .space-y-6:has(> div > h2.text-2xl) textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button {
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.3;
+  box-shadow: none;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-blue-600,
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-blue-900 {
+  background: var(--sia-green) !important;
+  color: #fff !important;
+  border-color: var(--sia-green) !important;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-blue-600:hover,
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-blue-900:hover,
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-emerald-600:hover {
+  background: var(--sia-green-dark) !important;
+  filter: none;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-amber-600 {
+  background: #a87919 !important;
+  color: #fff !important;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button.border {
+  border-width: 1px;
+  border-style: solid;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 > div {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--sia-line);
+  border-radius: 14px;
+  background: #f8fbf9;
+  padding: 15px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 > div p:first-child {
+  color: var(--sia-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 > div p:last-child {
+  overflow-wrap: anywhere;
+  color: var(--sia-ink);
+}
+#root .space-y-6:has(> div > h2.text-2xl) .overflow-hidden.rounded-xl {
+  border-color: var(--sia-line);
+  border-radius: 15px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .bg-amber-50 { border-color: #f0dfb6; }
+#root .space-y-6:has(> div > h2.text-2xl) .bg-green-50 { border-color: #cfe7d8; }
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-2.rounded-xl {
+  gap: 8px;
+  padding: 7px;
+  border-color: var(--sia-line);
+  background: #fff;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-2.rounded-xl button {
+  min-width: 0;
+  white-space: normal;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .overflow-x-auto {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+  border-radius: 12px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) table {
+  min-width: 760px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#root .space-y-6:has(> div > h2.text-2xl) thead { background: #eaf5ef; }
+#root .space-y-6:has(> div > h2.text-2xl) th {
+  color: var(--sia-green-dark);
+  white-space: nowrap;
+  padding: 12px 10px;
+  border-color: #dcebe2;
+}
+#root .space-y-6:has(> div > h2.text-2xl) td {
+  padding: 11px 10px;
+  border-color: #e6eee9;
+}
+#root .space-y-6:has(> div > h2.text-2xl) tbody tr:nth-child(even) { background: #f8fbf9; }
+#root .space-y-6:has(> div > h2.text-2xl) tbody tr:hover { background: #eef7f1; }
+#root .space-y-6:has(> div > h2.text-2xl) tfoot { background: #eaf5ef; font-weight: 750; }
+#root .space-y-6:has(> div > h2.text-2xl) .text-emerald-700 { color: var(--sia-green) !important; }
+
+@media (max-width: 640px) {
+  #root button { min-height: 42px; }
+  #root input, #root select, #root textarea { min-height: 44px; font-size: 16px; }
+  #root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border {
+    padding: 15px !important;
+    border-radius: 14px !important;
+  }
+  #root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border:nth-child(2) { gap: 14px; }
+  #root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 { gap: 9px; }
+  #root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 > div { padding: 12px; }
+  #root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-2.rounded-xl button {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+}
+
+/* Penugasan Guru Pengganti — visual-only page scope.
+   The component's unique inline max-width identifies this page only. */
+#root div[style*="max-width: 1100px"] {
+  box-sizing: border-box;
+  width: min(100%, 1100px) !important;
+  padding: 24px !important;
+  color: var(--sia-text) !important;
+}
+#root div[style*="max-width: 1100px"] h1 {
+  color: var(--sia-ink) !important;
+  font-size: clamp(23px, 5vw, 30px) !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em;
+  margin: 2px 0 9px !important;
+}
+#root div[style*="max-width: 1100px"] > p {
+  color: var(--sia-muted) !important;
+  font-size: 15px;
+  line-height: 1.65 !important;
+  margin: 0 0 22px !important;
+}
+#root div[style*="max-width: 1100px"] section {
+  box-sizing: border-box;
+  width: 100%;
+  background: #fff !important;
+  border: 1px solid var(--sia-line) !important;
+  border-radius: 18px !important;
+  padding: 20px !important;
+  margin: 0 0 20px !important;
+  box-shadow: 0 7px 24px rgba(20, 65, 45, .055) !important;
+}
+#root div[style*="max-width: 1100px"] section h2 {
+  color: var(--sia-ink) !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  margin: 0 0 18px !important;
+}
+#root div[style*="max-width: 1100px"] form > div {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+#root div[style*="max-width: 1100px"] form label {
+  display: block;
+  color: #355647 !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+  margin: 0 0 8px !important;
+}
+#root div[style*="max-width: 1100px"] input,
+#root div[style*="max-width: 1100px"] select,
+#root div[style*="max-width: 1100px"] textarea {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  border: 1px solid #dce8e1 !important;
+  border-radius: 11px !important;
+  background: #fbfdfb !important;
+  color: var(--sia-ink) !important;
+  padding: 11px 13px !important;
+  font: inherit !important;
+  font-size: 15px !important;
+  box-shadow: none !important;
+}
+#root div[style*="max-width: 1100px"] textarea {
+  min-height: 104px !important;
+  resize: vertical;
+}
+#root div[style*="max-width: 1100px"] form button[type="submit"] {
+  min-height: 48px !important;
+  padding: 12px 20px !important;
+  border: 1px solid var(--sia-green) !important;
+  border-radius: 11px !important;
+  background: var(--sia-green) !important;
+  color: #fff !important;
+  font-weight: 750 !important;
+  box-shadow: 0 5px 12px rgba(8, 116, 71, .16) !important;
+}
+#root div[style*="max-width: 1100px"] form button[type="submit"]:hover {
+  background: var(--sia-green-dark) !important;
+}
+#root div[style*="max-width: 1100px"] section > div {
+  min-width: 0;
+}
+#root div[style*="max-width: 1100px"] section [style*="border"] {
+  border-color: #e4eee8 !important;
+  border-radius: 14px !important;
+}
+#root div[style*="max-width: 1100px"] section button {
+  min-height: 43px;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+}
+#root div[style*="max-width: 1100px"] section button[style*="background"] {
+  box-shadow: none;
+}
+#root div[style*="max-width: 1100px"] section button:not([type="submit"]) {
+  max-width: 100%;
+}
+#root div[style*="max-width: 1100px"] section button[style*="220, 38, 38"],
+#root div[style*="max-width: 1100px"] section button[style*="239, 68, 68"] {
+  background: #dc2626 !important;
+  color: #fff !important;
+}
+#root div[style*="max-width: 1100px"] section button:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+#root div[style*="max-width: 1100px"] section p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  #root div[style*="max-width: 1100px"] {
+    padding: 16px !important;
+  }
+  #root div[style*="max-width: 1100px"] section {
+    padding: 16px !important;
+    border-radius: 15px !important;
+    margin-bottom: 16px !important;
+  }
+  #root div[style*="max-width: 1100px"] form > div {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+  #root div[style*="max-width: 1100px"] form button[type="submit"] {
+    width: 100%;
+  }
+  #root div[style*="max-width: 1100px"] section button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root *, #root *::before, #root *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
