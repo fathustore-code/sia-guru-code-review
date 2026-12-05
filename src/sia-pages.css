@@ -1,0 +1,143 @@
+/* SIA GURU DARS — page-level visual refinement
+   Visual only: no data, authentication, permission, attendance, or payroll logic. */
+
+:root {
+  --sia-green: #087447;
+  --sia-green-dark: #075b39;
+  --sia-green-soft: #eaf5ef;
+  --sia-gold: #c69a35;
+  --sia-ink: #17352a;
+  --sia-text: #40564a;
+  --sia-muted: #718078;
+  --sia-line: #e5eee9;
+  --sia-surface: #ffffff;
+  --sia-page: #f6f9f7;
+}
+
+/* Consistent page headings and explanatory text */
+#root h1,
+#root h2,
+#root h3,
+#root h4 {
+  color: var(--sia-ink);
+  letter-spacing: -0.018em;
+}
+
+#root h1 { font-weight: 800; }
+#root h2 { font-weight: 750; }
+#root h3,
+#root h4 { font-weight: 700; }
+
+#root p {
+  line-height: 1.55;
+}
+
+/* Harmonize the slate palette used by older inline-styled pages */
+#root [style*="#64748b"],
+#root [style*="#475569"] {
+  color: var(--sia-muted) !important;
+}
+
+#root [style*="#334155"],
+#root [style*="#1e293b"],
+#root [style*="#0f172a"] {
+  color: var(--sia-ink) !important;
+}
+
+/* Green is the primary identity across QR, leave, schedule and calendar pages */
+#root [style*="#087447"],
+#root [style*="#075d39"] {
+  color: var(--sia-green) !important;
+}
+
+/* Keep blue, amber, red and green status indicators intact so their
+   existing meaning remains clear to administrators and teachers. */
+
+/* White cards and bordered panels get a softer, consistent surface */
+#root section {
+  border-radius: 16px;
+}
+
+#root section[style*="border"],
+#root div[style*="border:"] {
+  border-color: var(--sia-line);
+}
+
+#root button {
+  min-height: 40px;
+  font-weight: 650;
+  border-radius: 10px;
+}
+
+#root button:focus-visible,
+#root input:focus-visible,
+#root select:focus-visible,
+#root textarea:focus-visible {
+  outline: 3px solid rgba(8, 116, 71, .2);
+  outline-offset: 2px;
+}
+
+#root input,
+#root select,
+#root textarea {
+  min-height: 42px;
+  max-width: 100%;
+  border-radius: 9px;
+}
+
+#root textarea {
+  min-height: 88px;
+}
+
+#root table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#root th {
+  color: var(--sia-green-dark);
+  font-weight: 750;
+}
+
+#root th,
+#root td {
+  vertical-align: middle;
+}
+
+#root img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Mobile comfort for long management screens */
+@media (max-width: 640px) {
+  #root section {
+    border-radius: 13px;
+  }
+
+  #root button {
+    min-height: 42px;
+  }
+
+  #root input,
+  #root select,
+  #root textarea {
+    font-size: 16px;
+  }
+
+  #root table {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root *,
+  #root *::before,
+  #root *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
