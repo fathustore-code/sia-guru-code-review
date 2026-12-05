@@ -1,0 +1,242 @@
+/* SIA GURU — Madrasah Diniyyah Riyadhul Ilmi Surakarta
+   Global visual foundation. Component-specific layouts and business logic
+   remain in their respective React components. */
+
+:root {
+  color-scheme: light;
+  --sia-green: #087447;
+  --sia-green-dark: #075b39;
+  --sia-green-soft: #eaf5ef;
+  --sia-gold: #c69a35;
+  --sia-ink: #17352a;
+  --sia-text: #40564a;
+  --sia-muted: #718078;
+  --sia-line: #e5eee9;
+  --sia-surface: #ffffff;
+  --sia-page: #f6f9f7;
+  --sia-focus: rgba(8, 116, 71, 0.18);
+
+  font-family: Inter, "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--sia-ink);
+  background: var(--sia-page);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--sia-page);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--sia-ink);
+  background: var(--sia-page);
+  font-family: Inter, "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+}
+
+#root {
+  width: 100%;
+  max-width: 1126px;
+  min-height: 100vh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  color: var(--sia-ink);
+  background: var(--sia-page);
+  border: 0;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--sia-ink);
+  font-family: inherit;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+h1 {
+  margin: 0 0 18px;
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0 0 10px;
+}
+
+a {
+  color: var(--sia-green);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--sia-green-dark);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--sia-focus);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+textarea {
+  resize: vertical;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+table {
+  max-width: 100%;
+  border-collapse: collapse;
+}
+
+::selection {
+  color: #ffffff;
+  background: var(--sia-green);
+}
+
+/* Shared component polish: does not change component state or data behavior. */
+button {
+  border-radius: 10px;
+  transition: filter 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+input,
+select,
+textarea {
+  border-radius: 10px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #87958d;
+  opacity: 1;
+}
+
+/* Normalize the slate-blue text accents used by older admin pages. */
+[style*="#64748b"],
+[style*="rgb(100, 116, 139)"],
+[style*="#334155"],
+[style*="rgb(51, 65, 85)"],
+[style*="#475569"],
+[style*="rgb(71, 85, 105)"],
+[style*="#1e293b"],
+[style*="rgb(30, 41, 59)"] {
+  color: var(--sia-text) !important;
+}
+
+/* Bring blue primary accents into the SIA GURU emerald identity. */
+[style*="#1e40af"],
+[style*="rgb(30, 64, 175)"],
+[style*="#2563eb"],
+[style*="rgb(37, 99, 235)"] {
+  color: var(--sia-green) !important;
+}
+
+/* Replace pale blue neutral panels with the matching soft green surface. */
+[style*="#eff6ff"],
+[style*="rgb(239, 246, 255)"],
+[style*="#dbeafe"],
+[style*="rgb(219, 234, 254)"] {
+  background-color: var(--sia-green-soft) !important;
+}
+
+/* Keep slate borders quiet and consistent with the global palette. */
+[style*="#e2e8f0"],
+[style*="rgb(226, 232, 240)"],
+[style*="#cbd5e1"],
+[style*="rgb(203, 213, 225)"] {
+  border-color: var(--sia-line) !important;
+}
+
+@media (max-width: 640px) {
+  :root {
+    font-size: 15px;
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100svh;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
