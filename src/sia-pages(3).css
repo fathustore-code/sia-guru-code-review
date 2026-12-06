@@ -1,0 +1,283 @@
+/* SIA GURU — penyempurnaan halaman Admin
+   Guru Pengganti, Persetujuan Izin, QR Absensi,
+   Manajemen Jadwal Mengajar, dan Kalender Pendidikan.
+   Perubahan visual saja. Dashboard Admin dan Manajemen Honor
+   tidak menjadi target aturan khusus dalam file ini.
+*/
+
+:root {
+  --sia-emerald: #087f5b;
+  --sia-emerald-dark: #066649;
+  --sia-emerald-soft: #e8f5ef;
+  --sia-gold: #c49a3a;
+  --sia-ink: #17352d;
+  --sia-muted: #64748b;
+  --sia-line: #dce8e2;
+  --sia-shadow: 0 10px 28px rgba(20, 55, 42, .07);
+}
+
+/* =========================================================
+   1. GURU PENGGANTI
+   Container komponen menggunakan max-width 1100px.
+   ========================================================= */
+div[style*="max-width: 1100px"] {
+  color: var(--sia-ink);
+  box-sizing: border-box;
+}
+
+div[style*="max-width: 1100px"] > h2 {
+  color: var(--sia-ink) !important;
+  font-size: clamp(21px, 3vw, 27px);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.3;
+}
+
+div[style*="max-width: 1100px"] > p {
+  color: var(--sia-muted) !important;
+  line-height: 1.65;
+}
+
+div[style*="max-width: 1100px"] input,
+div[style*="max-width: 1100px"] select,
+div[style*="max-width: 1100px"] textarea {
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 10px 12px !important;
+  border: 1px solid #cbded3 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: var(--sia-ink) !important;
+  font: inherit;
+  box-sizing: border-box;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+div[style*="max-width: 1100px"] input:focus,
+div[style*="max-width: 1100px"] select:focus,
+div[style*="max-width: 1100px"] textarea:focus {
+  outline: none;
+  border-color: var(--sia-emerald) !important;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, .12) !important;
+}
+
+div[style*="max-width: 1100px"] button {
+  min-height: 42px;
+  border-radius: 10px !important;
+  font-weight: 650;
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+
+div[style*="max-width: 1100px"] button:hover {
+  filter: brightness(.97);
+  box-shadow: 0 5px 13px rgba(20, 55, 42, .12);
+}
+
+div[style*="max-width: 1100px"] button:active {
+  transform: translateY(1px);
+}
+
+/* =========================================================
+   2. PERSETUJUAN IZIN
+   Root section pada komponen memiliki padding 22px.
+   ========================================================= */
+section[style*="padding: 22px"] {
+  box-sizing: border-box;
+  border: 1px solid var(--sia-line) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--sia-shadow) !important;
+  color: var(--sia-ink);
+}
+
+section[style*="padding: 22px"] > h2 {
+  margin-top: 0;
+  color: var(--sia-ink) !important;
+  font-size: clamp(20px, 2.8vw, 25px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+section[style*="padding: 22px"] > p {
+  color: var(--sia-muted) !important;
+  line-height: 1.65;
+}
+
+section[style*="padding: 22px"] button {
+  min-height: 40px;
+  padding: 9px 15px !important;
+  border-radius: 10px !important;
+  font-weight: 650;
+}
+
+section[style*="padding: 22px"] table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+section[style*="padding: 22px"] th {
+  background: #edf5f0 !important;
+  color: #214b3b !important;
+  font-weight: 700;
+}
+
+section[style*="padding: 22px"] td,
+section[style*="padding: 22px"] th {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e7eee9;
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* =========================================================
+   3. PENGATURAN QR ABSENSI
+   Tetap mempertahankan QR dan tombol unduh yang sudah ada.
+   ========================================================= */
+section[style*="text-align: center"][style*="padding: 22px"] {
+  text-align: center;
+}
+
+section[style*="text-align: center"][style*="padding: 22px"] img,
+section[style*="text-align: center"][style*="padding: 22px"] canvas {
+  display: block;
+  max-width: min(100%, 340px);
+  height: auto;
+  margin: 16px auto;
+  border: 1px solid var(--sia-line);
+  border-radius: 14px;
+  padding: 8px;
+  background: #fff;
+}
+
+section[style*="text-align: center"][style*="padding: 22px"] button {
+  min-height: 42px;
+  border-radius: 10px !important;
+  font-weight: 700;
+}
+
+/* =========================================================
+   4. MANAJEMEN JADWAL MENGAJAR
+   Root section memakai marginTop: 20.
+   ========================================================= */
+section[style*="margin-top: 20px"] {
+  color: var(--sia-ink);
+  box-sizing: border-box;
+}
+
+section[style*="margin-top: 20px"] > h2 {
+  color: var(--sia-ink) !important;
+  font-size: clamp(21px, 3vw, 26px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+section[style*="margin-top: 20px"] > p {
+  color: var(--sia-muted) !important;
+  line-height: 1.65;
+}
+
+section[style*="margin-top: 20px"] input,
+section[style*="margin-top: 20px"] select,
+section[style*="margin-top: 20px"] textarea {
+  max-width: 100%;
+  min-height: 42px;
+  padding: 10px 12px !important;
+  border: 1px solid #cbded3 !important;
+  border-radius: 10px !important;
+  box-sizing: border-box;
+}
+
+section[style*="margin-top: 20px"] button {
+  min-height: 40px;
+  border-radius: 10px !important;
+  font-weight: 650;
+}
+
+/* =========================================================
+   5. KALENDER PENDIDIKAN
+   Grid tujuh kolom dan modal kalender.
+   ========================================================= */
+div[style*="grid-template-columns: repeat(7"] {
+  gap: 4px !important;
+}
+
+div[style*="grid-template-columns: repeat(7"] > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+div[style*="grid-template-columns: repeat(7"] button {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 2px !important;
+  border-radius: 9px !important;
+  font-size: clamp(11px, 2.6vw, 14px);
+}
+
+div[style*="position: fixed"][style*="inset: 0"] {
+  z-index: 1000;
+  padding: 14px !important;
+  box-sizing: border-box;
+}
+
+div[style*="position: fixed"][style*="inset: 0"] > div {
+  width: min(100%, 440px) !important;
+  max-width: 440px;
+  max-height: min(90vh, 760px) !important;
+  overflow-y: auto;
+  border-radius: 18px !important;
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   RESPONSIF — ponsel dan layar kecil
+   ========================================================= */
+@media (max-width: 700px) {
+  div[style*="max-width: 1100px"] {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  section[style*="padding: 22px"] {
+    padding: 16px !important;
+    margin-top: 12px !important;
+  }
+
+  section[style*="margin-top: 20px"] {
+    margin-top: 12px !important;
+  }
+
+  section[style*="padding: 22px"] table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  div[style*="grid-template-columns: repeat(7"] {
+    gap: 2px !important;
+  }
+
+  div[style*="grid-template-columns: repeat(7"] > div {
+    padding: 3px 1px !important;
+    font-size: 11px;
+  }
+
+  div[style*="grid-template-columns: repeat(7"] button {
+    min-height: 34px;
+    padding: 3px 1px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  div[style*="max-width: 1100px"] *,
+  section[style*="padding: 22px"] *,
+  section[style*="margin-top: 20px"] * {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
