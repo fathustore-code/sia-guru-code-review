@@ -1,0 +1,637 @@
+/* SIA GURU — MERGED VISUAL STYLESHEET
+   Recovery: retain the approved Manajemen Honor design from the earlier
+   stylesheet, plus the five Admin-page refinements from the later version.
+   CSS only: no React, Supabase, attendance, payroll, or permission logic changed.
+*/
+
+/* SIA GURU DARS — FINAL shared page polish
+   Visual-only layer. Keeps all React handlers, Supabase queries, permissions,
+   attendance calculations, honor calculations, and exports unchanged. */
+
+:root {
+  --sia-green: #087447;
+  --sia-green-dark: #075b39;
+  --sia-green-soft: #eaf5ef;
+  --sia-gold: #c69a35;
+  --sia-ink: #17352a;
+  --sia-text: #40564a;
+  --sia-muted: #718078;
+  --sia-line: #e5eee9;
+  --sia-surface: #ffffff;
+  --sia-page: #f6f9f7;
+}
+
+/* Shared foundations */
+#root {
+  color: var(--sia-text);
+}
+#root h1, #root h2, #root h3, #root h4 {
+  color: var(--sia-ink);
+  letter-spacing: -0.018em;
+}
+#root h1, #root h2 { font-weight: 800; }
+#root h3, #root h4 { font-weight: 700; }
+#root p { line-height: 1.55; }
+#root button {
+  min-height: 40px;
+  font: inherit;
+  font-weight: 650;
+  border-radius: 10px;
+  transition: background-color .16s ease, border-color .16s ease,
+    box-shadow .16s ease, transform .16s ease, filter .16s ease;
+}
+#root button:not(:disabled) { cursor: pointer; }
+#root button:not(:disabled):active { transform: translateY(1px); }
+#root button:focus-visible,
+#root input:focus-visible,
+#root select:focus-visible,
+#root textarea:focus-visible {
+  outline: 3px solid rgba(8, 116, 71, .20);
+  outline-offset: 2px;
+}
+#root input, #root select, #root textarea {
+  max-width: 100%;
+  border-radius: 9px;
+}
+#root textarea { min-height: 88px; }
+#root table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#root th {
+  color: var(--sia-green-dark);
+  font-weight: 750;
+}
+#root th, #root td { vertical-align: middle; }
+#root img { max-width: 100%; height: auto; }
+
+/* Honor Management — scope is limited to its unique page heading/layout. */
+#root .space-y-6:has(> div > h2.text-2xl) {
+  color: var(--sia-ink);
+  padding-bottom: 20px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div:first-child {
+  padding: 4px 2px 12px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div:first-child h2 {
+  font-size: clamp(22px, 5vw, 28px);
+  line-height: 1.2;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div:first-child p {
+  color: var(--sia-muted);
+}
+
+/* Consistent cards */
+#root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--sia-line) !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 5px 18px rgba(20, 65, 45, .055);
+  padding: 18px !important;
+}
+#root .space-y-6:has(> div > h2.text-2xl) h3 {
+  font-size: 17px;
+  line-height: 1.35;
+}
+#root .space-y-6:has(> div > h2.text-2xl) label {
+  display: block;
+  margin: 0 0 8px;
+  color: #355647;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Form: force predictable vertical flow and full-width controls. */
+#root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border:nth-child(2) > div {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+#root .space-y-6:has(> div > h2.text-2xl) input,
+#root .space-y-6:has(> div > h2.text-2xl) select,
+#root .space-y-6:has(> div > h2.text-2xl) textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid #d8e6de;
+  border-radius: 11px;
+  background: #fbfdfb;
+  color: var(--sia-ink);
+  padding: 11px 13px;
+  font-size: 15px;
+  line-height: 1.45;
+  box-shadow: inset 0 1px 2px rgba(20, 65, 45, .025);
+}
+#root .space-y-6:has(> div > h2.text-2xl) textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+/* Buttons: preserve semantic colors while replacing old blue primary controls. */
+#root .space-y-6:has(> div > h2.text-2xl) button {
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.3;
+  box-shadow: none;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-blue-600,
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-blue-900 {
+  background: var(--sia-green) !important;
+  color: #fff !important;
+  border-color: var(--sia-green) !important;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-blue-600:hover,
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-blue-900:hover,
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-emerald-600:hover {
+  background: var(--sia-green-dark) !important;
+  filter: none;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button.bg-amber-600 {
+  background: #a87919 !important;
+  color: #fff !important;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+#root .space-y-6:has(> div > h2.text-2xl) button.border {
+  border-width: 1px;
+  border-style: solid;
+}
+
+/* Period status, totals and review panels */
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 > div {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--sia-line);
+  border-radius: 14px;
+  background: #f8fbf9;
+  padding: 15px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 > div p:first-child {
+  color: var(--sia-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 > div p:last-child {
+  overflow-wrap: anywhere;
+  color: var(--sia-ink);
+}
+#root .space-y-6:has(> div > h2.text-2xl) .overflow-hidden.rounded-xl {
+  border-color: var(--sia-line);
+  border-radius: 15px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .bg-amber-50 {
+  border-color: #f0dfb6;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .bg-green-50 {
+  border-color: #cfe7d8;
+}
+
+/* Two-way view selector */
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-2.rounded-xl {
+  gap: 8px;
+  padding: 7px;
+  border-color: var(--sia-line);
+  background: #fff;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-2.rounded-xl button {
+  min-width: 0;
+  white-space: normal;
+}
+
+/* Data tables remain readable on phones through horizontal scrolling. */
+#root .space-y-6:has(> div > h2.text-2xl) .overflow-x-auto {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+  border-radius: 12px;
+}
+#root .space-y-6:has(> div > h2.text-2xl) table {
+  min-width: 760px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#root .space-y-6:has(> div > h2.text-2xl) thead {
+  background: #eaf5ef;
+}
+#root .space-y-6:has(> div > h2.text-2xl) th {
+  color: var(--sia-green-dark);
+  white-space: nowrap;
+  padding: 12px 10px;
+  border-color: #dcebe2;
+}
+#root .space-y-6:has(> div > h2.text-2xl) td {
+  padding: 11px 10px;
+  border-color: #e6eee9;
+}
+#root .space-y-6:has(> div > h2.text-2xl) tbody tr:nth-child(even) {
+  background: #f8fbf9;
+}
+#root .space-y-6:has(> div > h2.text-2xl) tbody tr:hover {
+  background: #eef7f1;
+}
+#root .space-y-6:has(> div > h2.text-2xl) tfoot {
+  background: #eaf5ef;
+  font-weight: 750;
+}
+#root .space-y-6:has(> div > h2.text-2xl) .text-emerald-700 {
+  color: var(--sia-green) !important;
+}
+
+/* Mobile refinements */
+@media (max-width: 640px) {
+  #root button { min-height: 42px; }
+  #root input, #root select, #root textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  #root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border {
+    padding: 15px !important;
+    border-radius: 14px !important;
+  }
+  #root .space-y-6:has(> div > h2.text-2xl) > div.rounded-xl.border:nth-child(2) {
+    gap: 14px;
+  }
+  #root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 {
+    gap: 9px;
+  }
+  #root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-3 > div {
+    padding: 12px;
+  }
+  #root .space-y-6:has(> div > h2.text-2xl) .grid.grid-cols-2.gap-2.rounded-xl button {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root *, #root *::before, #root *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+
+/* =========================================================
+   ADDITIONAL ADMIN PAGE REFINEMENTS — 6 DEC 2026
+   ========================================================= */
+
+/* SIA GURU — penyempurnaan halaman Admin
+   Guru Pengganti, Persetujuan Izin, QR Absensi,
+   Manajemen Jadwal Mengajar, dan Kalender Pendidikan.
+   Perubahan visual saja. Dashboard Admin dan Manajemen Honor
+   tidak menjadi target aturan khusus dalam file ini.
+*/
+
+:root {
+  --sia-emerald: #087f5b;
+  --sia-emerald-dark: #066649;
+  --sia-emerald-soft: #e8f5ef;
+  --sia-gold: #c49a3a;
+  --sia-ink: #17352d;
+  --sia-muted: #64748b;
+  --sia-line: #dce8e2;
+  --sia-shadow: 0 10px 28px rgba(20, 55, 42, .07);
+}
+
+/* =========================================================
+   1. GURU PENGGANTI
+   Container komponen menggunakan max-width 1100px.
+   ========================================================= */
+div[style*="max-width: 1100px"] {
+  color: var(--sia-ink);
+  box-sizing: border-box;
+}
+
+div[style*="max-width: 1100px"] > h2 {
+  color: var(--sia-ink) !important;
+  font-size: clamp(21px, 3vw, 27px);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.3;
+}
+
+div[style*="max-width: 1100px"] > p {
+  color: var(--sia-muted) !important;
+  line-height: 1.65;
+}
+
+div[style*="max-width: 1100px"] input,
+div[style*="max-width: 1100px"] select,
+div[style*="max-width: 1100px"] textarea {
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 10px 12px !important;
+  border: 1px solid #cbded3 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: var(--sia-ink) !important;
+  font: inherit;
+  box-sizing: border-box;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+div[style*="max-width: 1100px"] input:focus,
+div[style*="max-width: 1100px"] select:focus,
+div[style*="max-width: 1100px"] textarea:focus {
+  outline: none;
+  border-color: var(--sia-emerald) !important;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, .12) !important;
+}
+
+div[style*="max-width: 1100px"] button {
+  min-height: 42px;
+  border-radius: 10px !important;
+  font-weight: 650;
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+
+div[style*="max-width: 1100px"] button:hover {
+  filter: brightness(.97);
+  box-shadow: 0 5px 13px rgba(20, 55, 42, .12);
+}
+
+div[style*="max-width: 1100px"] button:active {
+  transform: translateY(1px);
+}
+
+/* =========================================================
+   2. PERSETUJUAN IZIN
+   Root section pada komponen memiliki padding 22px.
+   ========================================================= */
+section[style*="padding: 22px"] {
+  box-sizing: border-box;
+  border: 1px solid var(--sia-line) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--sia-shadow) !important;
+  color: var(--sia-ink);
+}
+
+section[style*="padding: 22px"] > h2 {
+  margin-top: 0;
+  color: var(--sia-ink) !important;
+  font-size: clamp(20px, 2.8vw, 25px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+section[style*="padding: 22px"] > p {
+  color: var(--sia-muted) !important;
+  line-height: 1.65;
+}
+
+section[style*="padding: 22px"] button {
+  min-height: 40px;
+  padding: 9px 15px !important;
+  border-radius: 10px !important;
+  font-weight: 650;
+}
+
+section[style*="padding: 22px"] table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+section[style*="padding: 22px"] th {
+  background: #edf5f0 !important;
+  color: #214b3b !important;
+  font-weight: 700;
+}
+
+section[style*="padding: 22px"] td,
+section[style*="padding: 22px"] th {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e7eee9;
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* =========================================================
+   3. PENGATURAN QR ABSENSI
+   Tetap mempertahankan QR dan tombol unduh yang sudah ada.
+   ========================================================= */
+section[style*="text-align: center"][style*="padding: 22px"] {
+  text-align: center;
+}
+
+section[style*="text-align: center"][style*="padding: 22px"] img,
+section[style*="text-align: center"][style*="padding: 22px"] canvas {
+  display: block;
+  max-width: min(100%, 340px);
+  height: auto;
+  margin: 16px auto;
+  border: 1px solid var(--sia-line);
+  border-radius: 14px;
+  padding: 8px;
+  background: #fff;
+}
+
+section[style*="text-align: center"][style*="padding: 22px"] button {
+  min-height: 42px;
+  border-radius: 10px !important;
+  font-weight: 700;
+}
+
+/* =========================================================
+   4. MANAJEMEN JADWAL MENGAJAR
+   Root section memakai marginTop: 20.
+   ========================================================= */
+section[style*="margin-top: 20px"] {
+  color: var(--sia-ink);
+  box-sizing: border-box;
+}
+
+section[style*="margin-top: 20px"] > h2 {
+  color: var(--sia-ink) !important;
+  font-size: clamp(21px, 3vw, 26px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+section[style*="margin-top: 20px"] > p {
+  color: var(--sia-muted) !important;
+  line-height: 1.65;
+}
+
+section[style*="margin-top: 20px"] input,
+section[style*="margin-top: 20px"] select,
+section[style*="margin-top: 20px"] textarea {
+  max-width: 100%;
+  min-height: 42px;
+  padding: 10px 12px !important;
+  border: 1px solid #cbded3 !important;
+  border-radius: 10px !important;
+  box-sizing: border-box;
+}
+
+section[style*="margin-top: 20px"] button {
+  min-height: 40px;
+  border-radius: 10px !important;
+  font-weight: 650;
+}
+
+/* =========================================================
+   5. KALENDER PENDIDIKAN
+   Grid tujuh kolom dan modal kalender.
+   ========================================================= */
+div[style*="grid-template-columns: repeat(7"] {
+  gap: 4px !important;
+}
+
+div[style*="grid-template-columns: repeat(7"] > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+div[style*="grid-template-columns: repeat(7"] button {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 2px !important;
+  border-radius: 9px !important;
+  font-size: clamp(11px, 2.6vw, 14px);
+}
+
+div[style*="position: fixed"][style*="inset: 0"] {
+  z-index: 1000;
+  padding: 14px !important;
+  box-sizing: border-box;
+}
+
+div[style*="position: fixed"][style*="inset: 0"] > div {
+  width: min(100%, 440px) !important;
+  max-width: 440px;
+  max-height: min(90vh, 760px) !important;
+  overflow-y: auto;
+  border-radius: 18px !important;
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   RESPONSIF — ponsel dan layar kecil
+   ========================================================= */
+@media (max-width: 700px) {
+  div[style*="max-width: 1100px"] {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  section[style*="padding: 22px"] {
+    padding: 16px !important;
+    margin-top: 12px !important;
+  }
+
+  section[style*="margin-top: 20px"] {
+    margin-top: 12px !important;
+  }
+
+  section[style*="padding: 22px"] table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  div[style*="grid-template-columns: repeat(7"] {
+    gap: 2px !important;
+  }
+
+  div[style*="grid-template-columns: repeat(7"] > div {
+    padding: 3px 1px !important;
+    font-size: 11px;
+  }
+
+  div[style*="grid-template-columns: repeat(7"] button {
+    min-height: 34px;
+    padding: 3px 1px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  div[style*="max-width: 1100px"] *,
+  section[style*="padding: 22px"] *,
+  section[style*="margin-top: 20px"] * {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+
+/* =========================================================
+   FIX berdasarkan pemeriksaan komponen React yang sebenarnya
+   ========================================================= */
+
+/* Guru Pengganti: tombol Simpan memakai inline background #1e40af.
+   Selector ini menargetkan tombol tersebut saja, bukan semua tombol biru. */
+#root button[style*="#1e40af"] {
+  background: #087f5b !important;
+  background-color: #087f5b !important;
+  color: #ffffff !important;
+  border: 1px solid #087f5b !important;
+  border-radius: 11px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 10px rgba(8, 127, 91, .16) !important;
+}
+#root button[style*="#1e40af"]:hover:not(:disabled) {
+  background: #066649 !important;
+  background-color: #066649 !important;
+}
+
+/* QR Manager: tombol Unduh QR tidak memiliki inline style,
+   sehingga diberi gaya secara khusus pada kartu QR saja. */
+#root section[style*="text-align: center"][style*="padding: 22px"] button:not([style]) {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 44px !important;
+  padding: 11px 22px !important;
+  border: 1px solid #087f5b !important;
+  border-radius: 10px !important;
+  background: #087f5b !important;
+  color: #ffffff !important;
+  font: inherit !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 10px rgba(8, 127, 91, .14) !important;
+}
+#root section[style*="text-align: center"][style*="padding: 22px"] button:not([style]):hover:not(:disabled) {
+  background: #066649 !important;
+  border-color: #066649 !important;
+}
+/* Browser menyimpan warna inline #1e40af sebagai rgb(30, 64, 175). */
+#root button[style*="30, 64, 175"] {
+  background: #087f5b !important;
+  background-color: #087f5b !important;
+  color: #ffffff !important;
+  border-color: #087f5b !important;
+}
+#root button[style*="30, 64, 175"]:hover:not(:disabled) {
+  background: #066649 !important;
+  background-color: #066649 !important;
+  border-color: #066649 !important;
+}
