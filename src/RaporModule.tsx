@@ -23,7 +23,6 @@ const today = () => {
 const inputStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', border: '1px solid #d7e3da', borderRadius: 9, padding: '9px 10px', background: '#fff', color: '#26352d', fontSize: 13 }
 const labelStyle: React.CSSProperties = { display: 'block', color: '#40564a', fontSize: 12, fontWeight: 700, marginBottom: 5 }
 const primaryButton: React.CSSProperties = { border: 0, borderRadius: 9, padding: '11px 16px', background: '#087447', color: '#fff', fontWeight: 800, cursor: 'pointer', fontSize: 13 }
-const secondaryButton: React.CSSProperties = { border: '1px solid #d7e3da', borderRadius: 9, padding: '10px 13px', background: '#fff', color: '#315441', fontWeight: 700, cursor: 'pointer', fontSize: 12 }
 const panelStyle: React.CSSProperties = { background: '#fff', border: '1px solid #e0e9e2', borderRadius: 14, padding: 15, marginBottom: 14 }
 const emptyQuran = (): QuranDraft => ({ hafalan: '', jilid: '', tahsin: '', makharijul_huruf: '', tajwid: '', evaluation_note: '' })
 
