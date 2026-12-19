@@ -307,6 +307,10 @@ export default function RaporModule({ role }: Props) {
 
     setLoading(false)
   }
+
+  useEffect(() => {
+    void loadClassData()
+  }, [userId, academicYearId, programId, classId, semesterId, manager])
   async function loadGradeData() {
     if (!semesterId || !subjectId || !students.length) { setComponents([]); setGrades({}); setTeacherNotes({}); setGradeOwners({}); setQuran({}); setQuranOwners({}); return }
     setLoading(true); setError('')
