@@ -71,6 +71,9 @@ export default function RaporModule({ role }: Props) {
   const [annualSettingExists, setAnnualSettingExists] = useState(false)
   const [publishedReportData, setPublishedReportData] = useState<Record<string, any>>({})
   const [previewStudentId, setPreviewStudentId] = useState('')
+  const [draftPreviewData, setDraftPreviewData] = useState<Record<string, any>>({})
+const [draftPreviewStudentId, setDraftPreviewStudentId] = useState('')
+const [previewing, setPreviewing] = useState(false)
 
   const selectedYear = years.find(x => x.id === academicYearId)
   const selectedSemester = semesters.find(x => x.id === semesterId)
@@ -358,6 +361,247 @@ const assignedIds = new Set(
     void loadPublishedSnapshots()
     return () => { cancelled = true }
   }, [manager, academicYearId, students])
+  
+  // Menyiapkan pratinjau rapor tanpa menerbitkan snapshot permanen.
+  async function previewClassReports() {
+    if (!manager || !selectedYear || !students.length) return
+
+    setPreviewing(true)
+    setError('')
+    setMessage('')
+    setDraftPreviewData({})
+
+    const semesterIds = semesters
+      .filter(s => s.academic_year_id === academicYearId)
+      .map(s => s.id)
+
+    if (!semesterIds.length) {
+      setError('Tidak ada semester pada tahun akademik ini.')
+      setPreviewing(false)
+      return
+    }
+
+    const studentIds = students.map(s => s.id)
+
+    const [
+      subjectsRes,
+      gradesRes,
+      quranRes,
+      annualRes,
+      settingsRes,
+      sessionsRes,
+    ] = await Promise.all([
+      supabase
+        .from('class_subjects')
+        .select('id,class_id,subject_id,subject_name_snapshot,display_order')
+        .eq('academic_year_id', academicYearId)
+        .eq('class_id', classId)
+        .order('display_order'),
+
+      supabase
+        .from('student_subject_grades')
+        .select('student_id,semester_id,class_subject_id,grading_component_id,teacher_id,score,teacher_note')
+        .in('semester_id', semesterIds)
+        .in('student_id', studentIds),
+
+      supabase
+        .from('student_quran_evaluations')
+        .select('student_id,semester_id,hafalan,jilid,tahsin,makharijul_huruf,tajwid,kelancaran,evaluation_note')
+        .in('semester_id', semesterIds)
+        .in('student_id', studentIds),
+
+      supabase
+        .from('student_subject_annual_results')
+        .select('*')
+        .eq('academic_year_id', academicYearId)
+        .in('student_id', studentIds),
+
+      supabase
+        .from('annual_grading_settings')
+        .select('semester_1_weight,semester_2_weight')
+        .eq('academic_year_id', academicYearId)
+        .maybeSingle(),
+
+      supabase
+        .from('student_attendance_sessions')
+        .select('id,meeting_date')
+        .gte('meeting_date', selectedYear.start_date)
+        .lte('meeting_date', selectedYear.end_date),
+    ])
+
+    const fetchError =
+      subjectsRes.error ||
+      gradesRes.error ||
+      quranRes.error ||
+      annualRes.error ||
+      settingsRes.error ||
+      sessionsRes.error
+
+    if (fetchError) {
+      setError('Gagal memuat data pratinjau: ' + fetchError.message)
+      setPreviewing(false)
+      return
+    }
+
+    const subjectRows = subjectsRes.data ?? []
+    const gradeRows = gradesRes.data ?? []
+    const quranRows = quranRes.data ?? []
+    const annualRows = annualRes.data ?? []
+    const annualSettings = settingsRes.data
+
+    const sessionIds = (sessionsRes.data ?? []).map(
+      (x: { id: string }) => x.id
+    )
+
+    const attendanceRes = sessionIds.length
+      ? await supabase
+          .from('student_attendance_records')
+          .select('student_id,attendance_status,session_id')
+          .in('session_id', sessionIds)
+          .in('student_id', studentIds)
+      : { data: [], error: null }
+
+    if (attendanceRes.error) {
+      setError('Gagal memuat rekap kehadiran: ' + attendanceRes.error.message)
+      setPreviewing(false)
+      return
+    }
+
+    const attendanceRows = attendanceRes.data ?? []
+
+    if (
+      !annualSettings ||
+      Math.abs(
+        Number(annualSettings.semester_1_weight) +
+        Number(annualSettings.semester_2_weight) - 100
+      ) > 0.01
+    ) {
+      setError(
+        'Bobot tahunan belum disimpan atau total bobot Semester 1 dan Semester 2 bukan 100%.'
+      )
+      setPreviewing(false)
+      return
+    }
+
+    if (!annualRows.length) {
+      setError(
+        'Hasil nilai tahunan belum tersedia. Pastikan nilai kedua semester sudah dikirim untuk review dan komponen masing-masing berbobot 100%.'
+      )
+      setPreviewing(false)
+      return
+    }
+
+    for (const student of students) {
+      const rows = annualRows.filter(
+        (row: any) => row.student_id === student.id
+      )
+
+      const missingSubject = subjectRows.some(
+        (subject: any) =>
+          !rows.some(
+            (row: any) => row.subject_id === subject.subject_id
+          )
+      )
+
+      if (
+        !rows.length ||
+        missingSubject ||
+        rows.some(
+          (row: any) =>
+            !row.is_annual_complete ||
+            row.annual_final_score == null
+        )
+      ) {
+        setError(
+          'Nilai tahunan ' + student.full_name +
+          ' belum lengkap. Pastikan nilai kedua semester lengkap dan sudah dikirim untuk review.'
+        )
+        setPreviewing(false)
+        return
+      }
+    }
+
+    const nextPreview: Record<string, any> = {}
+
+    for (const student of students) {
+      nextPreview[student.id] = {
+        student: {
+          id: student.id,
+          student_number: student.student_number,
+          full_name: student.full_name,
+        },
+
+        class: {
+          id: classId,
+          name: classes.find(c => c.id === classId)?.class_name ?? '',
+        },
+
+        program_name: selectedProgram?.program_name ?? '',
+        academic_year: selectedYear,
+
+        semesters: semesters.filter(
+          s => s.academic_year_id === academicYearId
+        ),
+
+        attendance: {
+          present: attendanceRows.filter(
+            (a: any) =>
+              a.student_id === student.id &&
+              a.attendance_status === 'present'
+          ).length,
+
+          permission: attendanceRows.filter(
+            (a: any) =>
+              a.student_id === student.id &&
+              a.attendance_status === 'permission'
+          ).length,
+
+          sick: attendanceRows.filter(
+            (a: any) =>
+              a.student_id === student.id &&
+              a.attendance_status === 'sick'
+          ).length,
+
+          alpha: attendanceRows.filter(
+            (a: any) =>
+              a.student_id === student.id &&
+              a.attendance_status === 'alpha'
+          ).length,
+        },
+
+        teacher_notes: gradeRows
+          .filter(
+            (g: any) =>
+              g.student_id === student.id && g.teacher_note
+          )
+          .map((g: any) => g.teacher_note),
+
+        subjects: annualRows
+          .filter((row: any) => row.student_id === student.id)
+          .map((row: any) => ({
+            subject_id: row.subject_id,
+            subject_name: row.subject_name,
+            annual_final_score: row.annual_final_score,
+          })),
+
+        quran_evaluations: quranRows.filter(
+          (q: any) => q.student_id === student.id
+        ),
+
+        generated_at: new Date().toISOString(),
+      }
+    }
+
+    setDraftPreviewData(nextPreview)
+    setDraftPreviewStudentId(students[0]?.id ?? '')
+
+    setMessage(
+      'Pratinjau rapor berhasil disiapkan. Rapor belum diterbitkan.'
+    )
+
+    setPreviewing(false)
+  }
+
 
   function setScore(studentId: string, componentId: string, value: string) { setGrades(p => ({ ...p, [studentId]: { ...(p[studentId] ?? {}), [componentId]: value } })) }
   function setQuranValue(studentId: string, key: keyof QuranDraft, value: string) { setQuran(p => ({ ...p, [studentId]: { ...(p[studentId] ?? emptyQuran()), [key]: value } })) }
@@ -630,15 +874,113 @@ async function initializeComponents() {
       {students.length === 0 && <p style={{ color: '#68766d', fontSize: 13 }}>Belum ada santri aktif pada kelas dan tahun akademik ini.</p>}
       {subjectId && components.length > 0 && <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8, marginTop: 14 }}><button type="button" style={secondary} disabled={saving || loading || (!manager && !inputOpen)} onClick={() => void saveAll(false)}>{saving ? 'Menyimpan...' : 'Simpan Draf'}</button><button type="button" style={primary} disabled={saving || loading || (!manager && !inputOpen)} onClick={() => void saveAll(true)}>{saving ? 'Memproses...' : 'Kirim Nilai untuk Review'}</button></div>}
     </section>
+    
+    {manager && <section style={panel}>
+      <h3 style={{ margin: '0 0 8px', color: '#075b3a', fontSize: 16 }}>
+        4. Pratinjau Rapor Sebelum Publish
+      </h3>
+
+      <p style={{ margin: '0 0 12px', color: '#68766d', fontSize: 12 }}>
+        Periksa rapor dan nilai akhir seluruh santri sebelum diterbitkan.
+        Pratinjau ini tidak membuat snapshot permanen.
+      </p>
+
+      <button
+        type="button"
+        style={secondary}
+        disabled={previewing || publishing || loading || !students.length}
+        onClick={() => void previewClassReports()}
+      >
+        {previewing
+          ? 'Menyiapkan pratinjau...'
+          : 'Muat Pratinjau Sebelum Publish'}
+      </button>
+
+      {Object.keys(draftPreviewData).length > 0 && <>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0,1fr) 220px',
+          gap: 10,
+          alignItems: 'end',
+          margin: '14px 0 12px'
+        }}>
+          <div>
+            <label style={label}>Pilih santri untuk diperiksa</label>
+            <select
+              style={field}
+              value={draftPreviewStudentId}
+              onChange={e => setDraftPreviewStudentId(e.target.value)}
+            >
+              {students
+                .filter(s => draftPreviewData[s.id])
+                .map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.full_name}
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          <span style={{ color: '#718077', fontSize: 11 }}>
+            Belum diterbitkan
+          </span>
+        </div>
+
+        {draftPreviewStudentId &&
+          draftPreviewData[draftPreviewStudentId] &&
+          (() => {
+            const report = draftPreviewData[draftPreviewStudentId]
+
+            const secondSemesterId =
+              (report.semesters ?? []).find(
+                (s: any) => s.semester_number === 2
+              )?.id
+
+            const q =
+              (report.quran_evaluations ?? []).find(
+                (x: any) => x.semester_id === secondSemesterId
+              ) ??
+              (report.quran_evaluations ?? [])[0]
+
+            return (
+              <ReportCardDesignPreview
+                studentName={report.student?.full_name}
+                studentNumber={report.student?.student_number ?? ''}
+                programName={report.program_name}
+                className={report.class?.name}
+                academicYear={report.academic_year?.name}
+                subjectResults={(report.subjects ?? []).map(
+                  (x: any) => ({
+                    subject_name: x.subject_name,
+                    score: x.annual_final_score,
+                  })
+                )}
+                attendance={report.attendance}
+                quran={q ? {
+                  tahfizh: q.hafalan,
+                  jilid: q.jilid,
+                  tahsin: q.tahsin,
+                  makharijul_huruf: q.makharijul_huruf,
+                  tajwid: q.tajwid,
+                } : null}
+                teacherNote={(report.teacher_notes ?? [])
+                  .filter(Boolean)
+                  .join(' • ')}
+              />
+            )
+          })()}
+      </>}
+    </section>}
+
 
     {manager && <section style={panel}>
-      <h3 style={{ margin: '0 0 8px', color: '#075b3a', fontSize: 16 }}>4. Persetujuan dan Publikasi Rapor</h3>
+      <h3 style={{ margin: '0 0 8px', color: '#075b3a', fontSize: 16 }}>5. Persetujuan dan Publikasi Rapor</h3>
       <p style={{ margin: '0 0 12px', color: '#68766d', fontSize: 12 }}>Menerbitkan snapshot permanen berdasarkan data nilai dan evaluasi yang tersimpan untuk seluruh santri pada kelas dan tahun akademik terpilih. Penerbitan versi baru tidak mengubah snapshot lama.</p>
       {!weightsValid && subjectId && <p style={{ color: '#8a6a28', fontSize: 12 }}>Periksa bobot mata pelajaran terpilih: total bobot aktif harus 100% sebelum rapor diterbitkan.</p>}
       <button type="button" style={primary} disabled={publishing || loading || !students.length} onClick={() => void publishClassReports()}>{publishing ? 'Menerbitkan snapshot...' : 'Setujui & Terbitkan Snapshot Rapor Kelas'}</button>
     </section>}
     {manager && Object.keys(publishedReportData).length > 0 && <section style={panel}>
-      <h3 style={{ margin: '0 0 10px', color: '#075b3a', fontSize: 16 }}>5. Pratinjau Rapor Terbit</h3>
+      <h3 style={{ margin: '0 0 10px', color: '#075b3a', fontSize: 16 }}>6. Pratinjau Rapor Terbit</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 220px', gap: 10, alignItems: 'end', marginBottom: 12 }}>
         <div><label style={label}>Pilih santri</label><select style={field} value={previewStudentId} onChange={e => setPreviewStudentId(e.target.value)}>{students.filter(s => publishedReportData[s.id]).map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}</select></div>
         <span style={{ color: '#718077', fontSize: 11 }}>Gunakan tombol Cetak pada pratinjau untuk menyimpan sebagai PDF.</span>
