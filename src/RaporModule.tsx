@@ -557,5 +557,110 @@ async function initializeComponents() {
         <div><label style={label}>Semester {manager ? '(dapat memilih periode lama)' : 'Aktif'}</label><select style={field} value={semesterId} onChange={e => setSemesterId(e.target.value)}><option value="">Pilih semester</option>{availableSemesters.map(s => <option key={s.id} value={s.id}>{s.semester_name}{s.status !== 'active' || !s.input_enabled ? ' · Ditutup' : ''}</option>)}</select></div>
         <div><label style={label}>Program</label><select style={field} value={programId} onChange={e => { setProgramId(e.target.value); setSubjectId('') }}><option value="">Pilih program</option>{programs.map(p => <option key={p.id} value={p.id}>{p.program_name}</option>)}</select></div>
         <div><label style={label}>Kelas</label><select style={field} value={classId} onChange={e => { setClassId(e.target.value); setSubjectId('') }}><option value="">Pilih kelas</option>{classes.filter(c => c.program_id === programId).map(c => <option key={c.id} value={c.id}>{c.class_name}</option>)}</select></div>
-        <div><label style={label}>Mata Pelajaran</labe
+        <div><label style={label}>Mata Pelajaran</label><select style={field} value={subjectId} onChange={e => setSubjectId(e.target.value)}><option value="">Pilih mata pelajaran</option>{subjects.map(s => <option key={s.id} value={s.id}>{s.subject_name_snapshot}</option>)}</select></div>
+      </div>
+      {manager && subjectId && <div style={{ marginTop: 14, padding: 13, borderRadius: 11, background: '#f5faf6', border: '1px solid #e0ebe2' }}><label style={label}>Guru pengampu untuk nilai baru</label><select style={field} value={gradeTeacherId} onChange={e => setGradeTeacherId(e.target.value)}><option value="">Pilih guru pengampu</option>{assignedTeachers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select><p style={{ margin: '6px 0 0', color: '#718077', fontSize: 11, lineHeight: 1.5 }}>Menentukan guru penanggung jawab untuk nilai baru. Nilai yang sudah ada tetap mempertahankan atribusi guru asal saat dikoreksi.</p></div>}
+      {!manager && <p style={{ margin: '10px 0 0', color: '#718077', fontSize: 12 }}>Daftar mata pelajaran mengikuti penugasan mengajar aktif Anda.</p>}
+      {manager && selectedSemester && <p style={{ margin: '10px 0 0', color: '#718077', fontSize: 12 }}>Status periode input Guru: {inputOpen ? 'Dibuka' : 'Ditutup'}.</p>}
+    </section>
+
+    {manager && <section style={panel}>
+      <h3 style={{ margin: '0 0 8px', color: '#075b3a', fontSize: 16 }}>2. Pengaturan Bobot Nilai Tahunan</h3>
+      <p style={{ margin: '0 0 13px', color: '#68766d', fontSize: 12, lineHeight: 1.55 }}>Atur kontribusi masing-masing semester terhadap nilai akhir tahunan. Bobot standar madrasah adalah 50% untuk Semester 1 dan 50% untuk Semester 2.</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 260px),1fr))', gap: 12 }}>
+        <div style={{ padding: 14, border: '1px solid #dce9df', borderRadius: 12, background: '#f8fbf8' }}>
+          <label style={label}>Kontribusi Semester 1 (%)</label>
+          <input style={field} type="number" min="0" max="100" step="0.01" value={semester1Weight} onChange={e => setSemester1Weight(e.target.value)} />
+          <p style={{ margin: '6px 0 0', color: '#718077', fontSize: 11 }}>UKD 1, UKD 2, dan UAS 1</p>
+        </div>
+        <div style={{ padding: 14, border: '1px solid #dce9df', borderRadius: 12, background: '#f8fbf8' }}>
+          <label style={label}>Kontribusi Semester 2 (%)</label>
+          <input style={field} type="number" min="0" max="100" step="0.01" value={semester2Weight} onChange={e => setSemester2Weight(e.target.value)} />
+          <p style={{ margin: '6px 0 0', color: '#718077', fontSize: 11 }}>UKD 1, UKD 2, dan UAS 2</p>
+        </div>
+      </div>
+      <p style={{ margin: '10px 0', color: Math.abs(annualWeightTotal - 100) < 0.01 ? '#17633d' : '#8a6a28', fontSize: 12, fontWeight: 700 }}>Total bobot tahunan: {annualWeightTotal.toFixed(2)}% {Math.abs(annualWeightTotal - 100) < 0.01 ? '✓' : '— target 100%'}</p>
+      <button type="button" style={primary} disabled={configSaving || !academicYearId} onClick={() => void saveAnnualSettings()}>{configSaving ? 'Menyimpan...' : 'Simpan Bobot Semester'}</button>
+    </section>}
+
+    {manager && <section style={panel}>
+      <h3 style={{ margin: '0 0 8px', color: '#075b3a', fontSize: 16 }}>3. Rincian Bobot UKD dan UAS</h3>
+      <p style={{ margin: '0 0 12px', color: '#68766d', fontSize: 12, lineHeight: 1.55 }}>Bobot komponen diatur sebagai persentase di dalam semester terpilih. Kontribusi tahunan dihitung otomatis dari bobot semester dikalikan bobot komponen.</p>
+      {!semesterId || !subjectId ? <p style={{ color: '#8a6a28', fontSize: 13 }}>Pilih semester dan mata pelajaran terlebih dahulu.</p> : <>
+        <div style={{ padding: 12, borderRadius: 11, background: '#f5faf6', border: '1px solid #e0ebe2', marginBottom: 12 }}>
+          <strong style={{ color: '#17633d', fontSize: 13 }}>{selectedSemester?.semester_name}</strong>
+          <p style={{ margin: '5px 0 0', color: '#68766d', fontSize: 12 }}>Bobot semester terhadap nilai tahunan: {selectedSemester?.semester_number === 1 ? (Number(semester1Weight) || 0).toFixed(2) : (Number(semester2Weight) || 0).toFixed(2)}%</p>
+        </div>
+        <p style={{ margin: '0 0 10px', color: '#40564a', fontSize: 12 }}>Komponen standar: UKD 1, UKD 2, dan {selectedSemester?.semester_number === 1 ? 'UAS 1' : 'UAS 2'}.</p>
+        <button type="button" style={secondary} disabled={configSaving} onClick={() => void initializeComponents()}>{configSaving ? 'Menyinkronkan...' : 'Siapkan / Sinkronkan 3 Komponen Standar'}</button>
+        {components.length > 0 && <>
+          <div style={{ overflowX: 'auto', marginTop: 12 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead><tr style={{ background: '#f2f7f3', textAlign: 'left' }}>
+                <th style={{ padding: 9 }}>Komponen</th><th style={{ padding: 9 }}>Bobot dalam semester (%)</th><th style={{ padding: 9 }}>Kontribusi tahunan (%)</th><th style={{ padding: 9 }}>Wajib</th>
+              </tr></thead>
+              <tbody>{components.filter(c => c.is_active).map(c => {
+                const semesterShare = selectedSemester?.semester_number === 1 ? (Number(semester1Weight) || 0) : (Number(semester2Weight) || 0)
+                const annualContribution = Number(c.weight || 0) * semesterShare / 100
+                return <tr key={c.id} style={{ borderTop: '1px solid #e5ece6' }}>
+                  <td style={{ padding: 8, fontWeight: 700 }}>{c.component_name}</td>
+                  <td style={{ padding: 8, minWidth: 125 }}><input aria-label={`Bobot ${c.component_name}`} style={field} type="number" min="0" max="100" step="0.01" value={c.weight ?? 0} onChange={e => setComponents(p => p.map(x => x.id === c.id ? { ...x, weight: Number(e.target.value) } : x))} onBlur={() => void updateComponent(c, { weight: components.find(x => x.id === c.id)?.weight ?? c.weight })} /></td>
+                  <td style={{ padding: 8, fontWeight: 700, color: '#17633d' }}>{annualContribution.toFixed(2)}%</td>
+                  <td style={{ padding: 8 }}><input type="checkbox" checked={c.is_required} onChange={e => void updateComponent(c, { is_required: e.target.checked })} /></td>
+                </tr>
+              })}</tbody>
+            </table>
+          </div>
+          <p style={{ margin: '10px 0 0', color: weightsValid ? '#17633d' : '#8a6a28', fontWeight: 700, fontSize: 12 }}>Total bobot komponen dalam semester: {weightTotal.toFixed(2)}% {weightsValid ? '✓' : '— target 100%'}</p>
+          <p style={{ margin: '6px 0 0', color: '#68766d', fontSize: 11, lineHeight: 1.5 }}>Standar: UKD 1 25% × bobot semester 50% = 12,5% tahunan; UKD 2 12,5% tahunan; UAS 25% tahunan.</p>
+        </>}
+      </>}
+    </section>}
+
+    <section style={panel}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><div><h3 style={{ margin: 0, color: '#075b3a', fontSize: 16 }}>{manager ? '4. Daftar Santri dan Input/Koreksi Nilai' : '2. Daftar Santri dan Input Nilai'}</h3><p style={{ margin: '5px 0 0', color: '#68766d', fontSize: 12 }}>{selectedProgram?.program_name ?? 'Program'} · {classes.find(c => c.id === classId)?.class_name ?? 'Kelas'} · {selectedYear?.name ?? 'Tahun akademik'}</p></div><strong style={{ background: '#eef8f0', color: '#17633d', borderRadius: 20, padding: '7px 12px', fontSize: 12 }}>{students.length} santri</strong></div>
+      <input style={{ ...field, margin: '13px 0' }} value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari nama atau nomor induk santri..." />
+      {!subjectId && <div style={{ padding: 12, borderRadius: 10, background: '#fff8e8', color: '#75591d', fontSize: 13 }}>Pilih mata pelajaran untuk menampilkan kolom input nilai.</div>}
+      {subjectId && !components.length && <div style={{ padding: 12, borderRadius: 10, background: '#fff8e8', color: '#75591d', fontSize: 13 }}>Komponen nilai belum tersedia untuk semester dan mata pelajaran ini.</div>}
+      {visibleStudents.map((student, index) => <article key={student.id} style={{ border: '1px solid #e2ebe4', borderRadius: 12, padding: 12, marginTop: 10, background: '#fcfefc' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}><div style={{ width: 34, height: 34, borderRadius: 10, background: '#eaf5ed', color: '#17633d', display: 'grid', placeItems: 'center', fontWeight: 800 }}>{index + 1}</div><div style={{ flex: 1, minWidth: 0 }}><strong style={{ display: 'block', color: '#263d30', fontSize: 14 }}>{student.full_name}</strong><span style={{ color: '#7b8980', fontSize: 12 }}>{student.student_number ?? 'Tanpa nomor induk'}</span></div>{gradeOwners[student.id] && <span style={{ color: '#17633d', fontSize: 11, fontWeight: 700 }}>Nilai tersimpan</span>}</div>
+        {subjectId && components.length > 0 && <><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(125px,1fr))', gap: 8 }}>{components.map(c => <div key={c.id}><label style={label}>{c.component_name} · {c.weight}%</label><input style={field} type="number" min="0" max="100" step="0.01" value={grades[student.id]?.[c.id] ?? ''} onChange={e => setScore(student.id, c.id, e.target.value)} placeholder="0–100" /></div>)}</div><div style={{ marginTop: 8 }}><label style={label}>Catatan nilai (opsional)</label><input style={field} value={teacherNotes[student.id] ?? ''} onChange={e => setTeacherNotes(p => ({ ...p, [student.id]: e.target.value }))} placeholder="Catatan perkembangan santri" /></div></>}
+        {isQuranProgram && <div style={{ marginTop: 12, borderTop: '1px solid #e6eee8', paddingTop: 10 }}><strong style={{ display: 'block', color: '#075b3a', fontSize: 13, marginBottom: 8 }}>Evaluasi Al-Qur’an</strong>{manager && <div style={{ marginBottom: 8 }}><label style={label}>Guru evaluator</label><select style={field} value={quranOwners[student.id] || evaluatorId} onChange={e => { setQuranOwners(p => ({ ...p, [student.id]: e.target.value })); setEvaluatorId(e.target.value) }}><option value="">Pilih guru evaluator</option>{evaluators.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(135px,1fr))', gap: 8 }}>{(['tahfizh','jilid','tahsin','makharijul_huruf','tajwid'] as const).map(k => <div key={k}><label style={label}>{k.replaceAll('_', ' ').replace(/\b\w/g, x => x.toUpperCase())}</label><input style={field} value={quran[student.id]?.[k] ?? ''} onChange={e => setQuranValue(student.id, k, e.target.value)} placeholder="Isi evaluasi" /></div>)}</div><div style={{ marginTop: 8 }}><label style={label}>Catatan evaluasi Al-Qur’an</label><input style={field} value={quran[student.id]?.evaluation_note ?? ''} onChange={e => setQuranValue(student.id, 'evaluation_note', e.target.value)} /></div></div>}
+      </article>)}
+      {students.length === 0 && <p style={{ color: '#68766d', fontSize: 13 }}>Belum ada santri aktif pada kelas dan tahun akademik ini.</p>}
+      {subjectId && components.length > 0 && <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8, marginTop: 14 }}><button type="button" style={secondary} disabled={saving || loading || (!manager && !inputOpen)} onClick={() => void saveAll(false)}>{saving ? 'Menyimpan...' : 'Simpan Draf'}</button><button type="button" style={primary} disabled={saving || loading || (!manager && !inputOpen)} onClick={() => void saveAll(true)}>{saving ? 'Memproses...' : 'Kirim Nilai untuk Review'}</button></div>}
+    </section>
+
+    {manager && <section style={panel}>
+      <h3 style={{ margin: '0 0 8px', color: '#075b3a', fontSize: 16 }}>4. Persetujuan dan Publikasi Rapor</h3>
+      <p style={{ margin: '0 0 12px', color: '#68766d', fontSize: 12 }}>Menerbitkan snapshot permanen berdasarkan data nilai dan evaluasi yang tersimpan untuk seluruh santri pada kelas dan tahun akademik terpilih. Penerbitan versi baru tidak mengubah snapshot lama.</p>
+      {!weightsValid && subjectId && <p style={{ color: '#8a6a28', fontSize: 12 }}>Periksa bobot mata pelajaran terpilih: total bobot aktif harus 100% sebelum rapor diterbitkan.</p>}
+      <button type="button" style={primary} disabled={publishing || loading || !students.length} onClick={() => void publishClassReports()}>{publishing ? 'Menerbitkan snapshot...' : 'Setujui & Terbitkan Snapshot Rapor Kelas'}</button>
+    </section>}
+    {manager && Object.keys(publishedReportData).length > 0 && <section style={panel}>
+      <h3 style={{ margin: '0 0 10px', color: '#075b3a', fontSize: 16 }}>5. Pratinjau Rapor Terbit</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 220px', gap: 10, alignItems: 'end', marginBottom: 12 }}>
+        <div><label style={label}>Pilih santri</label><select style={field} value={previewStudentId} onChange={e => setPreviewStudentId(e.target.value)}>{students.filter(s => publishedReportData[s.id]).map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}</select></div>
+        <span style={{ color: '#718077', fontSize: 11 }}>Gunakan tombol Cetak pada pratinjau untuk menyimpan sebagai PDF.</span>
+      </div>
+      {previewStudentId && publishedReportData[previewStudentId] && (() => {
+        const report = publishedReportData[previewStudentId]
+        const secondSemesterId = (report.semesters ?? []).find((s: any) => s.semester_number === 2)?.id
+        const q = (report.quran_evaluations ?? []).find((x: any) => x.semester_id === secondSemesterId) ?? (report.quran_evaluations ?? [])[0]
+        return <ReportCardDesignPreview
+          studentName={report.student?.full_name}
+          studentNumber={report.student?.student_number ?? ''}
+          programName={report.program_name}
+          className={report.class?.name}
+          academicYear={report.academic_year?.name}
+          subjectResults={(report.subjects ?? []).map((x: any) => ({ subject_name: x.subject_name, score: x.annual_final_score }))}
+          attendance={report.attendance}
+          quran={q ? { tahfizh: q.hafalan, jilid: q.jilid, tahsin: q.tahsin, makharijul_huruf: q.makharijul_huruf, tajwid: q.tajwid } : null}
+          teacherNote={(report.teacher_notes ?? []).filter(Boolean).join(' • ')}
+        />
+      })()}
+    </section>}
+    {loading && <p style={{ color: '#718077', fontSize: 12, textAlign: 'center' }}>Memuat data...</p>}
+  </main>
+}
    
