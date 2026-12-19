@@ -183,61 +183,130 @@ export default function RaporModule({ role }: Props) {
     if (!assignedTeacherIds.length) setGradeTeacherId('')
   }, [subjectId, semesterId, assignments])
 
+  
   async function loadClassData() {
-    if (!userId || !academicYearId || !programId || !classId) { setStudents([]); setSubjects([]); setAssignments([]); setLoading(false); return }
-    setLoading(true); setError('')
-    const [enrollmentRes, subjectRes, assignmentLinkRes] = await Promise.all([
-      supabase.from('student_class_enrollments').select('student_id').eq('academic_year_id', academicYearId).eq('program_id', programId).eq('class_id', classId).in('status', ['active', 'completed']).or(`effective_from.is.null,effective_from.lte.${semesters.find(s => s.id === semesterId)?.end_date ?? today()}`).or(`effective_until.is.null,effective_until.gte.${semesters.find(s => s.id === semesterId)?.start_date ?? today()}`),
-      supabase.from('class_subjects').select('id,subject_name_snapshot,display_order,is_active').eq('academic_year_id', academicYearId).eq('class_id', classId).eq('is_active', true).order('display_order'),
-      supabase.from('class_subject_schedules').select('class_subject_id,teacher_schedule_id').eq('is_active', true),
-    ])
-    const loadError = enrollmentRes.error || subjectRes.error || assignmentLinkRes.error
-    if (loadError) { setError(`Gagal memuat kelas atau relasi penugasan guru: ${loadError.message}`); setLoading(false); return }
+    if (!userId || !academicYearId || !programId || !classId) {
+      setStudents([])
+      setSubjects([])
+      setAssignments([])
+      setLoading(false)
+      return
+    }
 
-    // Relasi mata pelajaran -> jadwal -> guru berada pada dua tabel.
-    const linkRows = (assignmentLinkRes.data ?? []) as { class_subject_id: string; teacher_schedule_id: string }[]
-    const scheduleIds = [...new Set(linkRows.map(row => row.teacher_schedule_id))]
+    setLoading(true)
+    setError('')
+
+    const activeSemester = semesters.find(s => s.id === semesterId)
+
+    const [enrollmentRes, subjectRes] = await Promise.all([
+      supabase
+        .from('student_class_enrollments')
+        .select('student_id')
+        .eq('academic_year_id', academicYearId)
+        .eq('program_id', programId)
+        .eq('class_id', classId)
+        .in('status', ['active', 'completed'])
+        .or(`effective_from.is.null,effective_from.lte.${activeSemester?.end_date ?? today()}`)
+        .or(`effective_until.is.null,effective_until.gte.${activeSemester?.start_date ?? today()}`),
+
+      supabase
+        .from('class_subjects')
+        .select('id,subject_name_snapshot,display_order,is_active')
+        .eq('academic_year_id', academicYearId)
+        .eq('class_id', classId)
+        .eq('is_active', true)
+        .order('display_order'),
+    ])
+
+    const loadError = enrollmentRes.error || subjectRes.error
+
+    if (loadError) {
+      setError(`Gagal memuat kelas atau mata pelajaran: ${loadError.message}`)
+      setLoading(false)
+      return
+    }
+
+    const subjectRows = (subjectRes.data ?? []) as ClassSubject[]
+    const subjectIds = subjectRows.map(row => row.id)
+
     let assignmentRows: Assignment[] = []
-    if (scheduleIds.length) {
+
+    if (subjectIds.length) {
       let scheduleQuery = supabase
         .from('student_class_teaching_schedules')
-        .select('id,teacher_id,effective_from,effective_until,is_active')
-        .in('id', scheduleIds)
+        .select('class_subject_id,teacher_id,effective_from,effective_until,is_active')
+        .in('class_subject_id', subjectIds)
         .eq('is_active', true)
-      if (!manager) scheduleQuery = scheduleQuery.eq('teacher_id', userId)
+
+      if (!manager) {
+        scheduleQuery = scheduleQuery.eq('teacher_id', userId)
+      }
+
       const scheduleRes = await scheduleQuery
+
       if (scheduleRes.error) {
         setError(`Gagal memuat guru pengampu dari jadwal mengajar: ${scheduleRes.error.message}`)
         setLoading(false)
         return
       }
-      const schedules = (scheduleRes.data ?? []) as { id: string; teacher_id: string; effective_from: string; effective_until: string | null; is_active: boolean }[]
-      const scheduleMap = new Map(schedules.map(row => [row.id, row]))
-      assignmentRows = linkRows.flatMap(link => {
-        const schedule = scheduleMap.get(link.teacher_schedule_id)
-        return schedule ? [{
-          class_subject_id: link.class_subject_id,
-          teacher_id: schedule.teacher_id,
-          effective_from: schedule.effective_from,
-          effective_until: schedule.effective_until,
-        }] : []
-      })
+
+      assignmentRows = (scheduleRes.data ?? []) as Assignment[]
     }
 
-    const studentIds = [...new Set((enrollmentRes.data ?? []).map((x: {student_id:string}) => x.student_id))]
-    const studentRes = studentIds.length ? await supabase.from('students').select('id,student_number,full_name,status').in('id', studentIds).eq('status', 'active').order('full_name') : { data: [], error: null }
-    if (studentRes.error) { setError(`Gagal memuat daftar santri: ${studentRes.error.message}`); setLoading(false); return }
-    const activeSemester = semesters.find(s => s.id === semesterId)
+    const studentIds = [
+      ...new Set(
+        (enrollmentRes.data ?? []).map(
+          (x: { student_id: string }) => x.student_id
+        )
+      ),
+    ]
+
+    const studentRes = studentIds.length
+      ? await supabase
+          .from('students')
+          .select('id,student_number,full_name,status')
+          .in('id', studentIds)
+          .eq('status', 'active')
+          .order('full_name')
+      : { data: [], error: null }
+
+    if (studentRes.error) {
+      setError(`Gagal memuat daftar santri: ${studentRes.error.message}`)
+      setLoading(false)
+      return
+    }
+
     setAssignments(assignmentRows)
-    const assignedIds = new Set(assignmentRows.filter(x => !activeSemester || (x.effective_from <= activeSemester.end_date && (!x.effective_until || x.effective_until >= activeSemester.start_date))).map(x => x.class_subject_id))
-    const subjectRows = (subjectRes.data ?? []) as ClassSubject[]
-    const allowedSubjects = manager ? subjectRows : subjectRows.filter(s => assignedIds.has(s.id))
-    setStudents((studentRes.data ?? []) as Student[]); setSubjects(allowedSubjects)
-    if (!allowedSubjects.some(s => s.id === subjectId)) setSubjectId(allowedSubjects[0]?.id ?? '')
+
+    const assignedIds = new Set(
+      assignmentRows
+        .filter(
+          x =>
+            !activeSemester ||
+            (
+              x.effective_from <= activeSemester.end_date &&
+              (
+                !x.effective_until ||
+                x.effective_until >= activeSemester.start_date
+              )
+            )
+        )
+        .map(x => x.class_subject_id)
+    )
+
+    const allowedSubjects = manager
+      ? subjectRows
+      : subjectRows.filter(s => assignedIds.has(s.id))
+
+    setStudents((studentRes.data ?? []) as Student[])
+    setSubjects(allowedSubjects)
+
+    if (!allowedSubjects.some(s => s.id === subjectId)) {
+      setSubjectId(allowedSubjects[0]?.id ?? '')
+    }
+
     setLoading(false)
   }
-  useEffect(() => { void loadClassData() }, [userId, academicYearId, semesterId, programId, classId, manager, semesters])
-
   async function loadGradeData() {
     if (!semesterId || !subjectId || !students.length) { setComponents([]); setGrades({}); setTeacherNotes({}); setGradeOwners({}); setQuran({}); setQuranOwners({}); return }
     setLoading(true); setError('')
