@@ -208,7 +208,8 @@ export default function RaporModule({ role }: Props) {
         .eq('academic_year_id', academicYearId)
         .eq('program_id', programId)
         .eq('class_id', classId)
-        .in('status', ['active', 'completed']
+        .in('status', ['active', 'completed'])
+      
       supabase
         .from('class_subjects')
         .select('id,subject_name_snapshot,display_order,is_active')
