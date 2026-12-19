@@ -131,6 +131,8 @@ export default function RaporModule({ role }: Props) {
 
         setEvaluators(list)
         setEvaluatorId(list[0]?.id ?? '')
+        console.log('DEBUG DAFTAR GURU:', list)
+console.log('DEBUG ROLE:', role, 'MANAGER:', manager, 'USER ERROR:', userError)
       }
     }
     setLoading(false)
