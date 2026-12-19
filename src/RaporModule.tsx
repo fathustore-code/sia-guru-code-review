@@ -343,4 +343,219 @@ const assignedIds = new Set(
       const { data: cards, error: cardsError } = await supabase.from('student_report_cards').select('id,student_id,current_version,status').eq('academic_year_id', academicYearId).eq('status', 'published').in('student_id', studentIds)
       if (cancelled) return
       if (cardsError) { setError(`Gagal memuat rapor terbit: ${cardsError.message}`); return }
+      if (!cards?.length) { setPublishedReportData({}); setPreviewStudentId(''); return }
+      const { data: snapshots, error: snapshotsError } = await supabase.from('student_report_snapshots').select('report_card_id,version_number,report_data').in('report_card_id', cards.map((c: any) => c.id))
+      if (cancelled) return
+      if (snapshotsError) { setError(`Gagal memuat snapshot rapor: ${snapshotsError.message}`); return }
+      const next: Record<string, any> = {}
+      for (const card of cards as any[]) {
+        const snapshot = (snapshots ?? []).find((x: any) => x.report_card_id === card.id && Number(x.version_number) === Number(card.current_version))
+        if (snapshot?.report_data) next[card.student_id] = snapshot.report_data
+      }
+      setPublishedReportData(next)
+      setPreviewStudentId(Object.keys(next)[0] ?? '')
+    }
+    void loadPublishedSnapshots()
+    return () => { cancelled = true }
+  }, [manager, academicYearId, students])
+
+  function setScore(studentId: string, componentId: string, value: string) { setGrades(p => ({ ...p, [studentId]: { ...(p[studentId] ?? {}), [componentId]: value } })) }
+  function setQuranValue(studentId: string, key: keyof QuranDraft, value: string) { setQuran(p => ({ ...p, [studentId]: { ...(p[studentId] ?? emptyQuran()), [key]: value } })) }
+
+  
+async function initializeComponents() {
+  if (!manager || !selectedSemester || !subjectId) return
+
+  setConfigSaving(true)
+  setError('')
+  setMessage('')
+
+  try {
+    const standardComponents = defaultComponents(
+      selectedSemester.semester_number
+    )
+
+    const { error: syncError } = await supabase.rpc(
+      'sia_sync_grading_components',
+      {
+        p_semester_id: semesterId,
+        p_class_subject_id: subjectId,
+        p_components: standardComponents,
+      }
+    )
+
+    if (syncError) {
+      setError(
+        `Gagal menyiapkan komponen penilaian: ${syncError.message}`
+      )
+      return
+    }
+
+    setMessage(
+      'Tiga komponen standar berhasil disiapkan. UKD 1, UKD 2, dan UAS telah tersinkronisasi.'
+    )
+
+    await loadGradeData()
+  } catch (err: any) {
+    setError(
+      `Terjadi kesalahan saat menyiapkan komponen: ${
+        err?.message ?? 'Kesalahan tidak diketahui'
+      }`
+    )
+  } finally {
+    setConfigSaving(false)
+  }
+}
+
+  async function updateComponent(component: Component, patch: Partial<Component>) {
+    setConfigSaving(true); setError(''); setMessage('')
+    const { error: updateError } = await supabase.from('grading_components').update({ weight: patch.weight ?? component.weight, is_required: patch.is_required ?? component.is_required, component_name: patch.component_name ?? component.component_name, display_order: patch.display_order ?? component.display_order, is_active: patch.is_active ?? component.is_active }).eq('id', component.id)
+    if (updateError) setError(`Gagal memperbarui komponen: ${updateError.message}`)
+    else { setMessage('Pengaturan komponen diperbarui.'); await loadGradeData() }
+    setConfigSaving(false)
+  }
+  async function saveAll(submitForReview = false) {
+    if (!userId || !selectedSemester || !selectedYear || !selectedProgram || !selectedSubject) { setError('Pastikan tahun, semester, program, kelas, dan mata pelajaran sudah dipilih.'); return }
+    if (!manager && !inputOpen) { setError('Periode input nilai untuk Guru belum dibuka atau sudah ditutup.'); return }
+    if (!components.length) { setError('Komponen penilaian belum tersedia. Minta Admin/Principal menyiapkannya.'); return }
+    for (const student of students) for (const component of components) {
+      const raw = grades[student.id]?.[component.id] ?? ''
+      if (submitForReview && component.is_required && raw.trim() === '') { setError(`Nilai ${component.component_name} untuk ${student.full_name} wajib diisi sebelum dikirim untuk review.`); return }
+      if (raw.trim() !== '' && (!Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > 100)) { setError(`Nilai ${component.component_name} untuk ${student.full_name} harus antara 0–100.`); return }
+    }
+    setSaving(true); setError(''); setMessage('')
+    const scheduleTeacher = gradeTeacherId || assignments.find(a => a.class_subject_id === subjectId && a.effective_from <= selectedSemester.end_date && (!a.effective_until || a.effective_until >= selectedSemester.start_date))?.teacher_id
+    const payload: Array<{student_id:string;semester_id:string;class_subject_id:string;grading_component_id:string;teacher_id:string;score:number|null;teacher_note:string|null;status:string}> = []
+    for (const student of students) {
+      const hasAny = components.some(c => (grades[student.id]?.[c.id] ?? '').trim() !== '') || !!teacherNotes[student.id]?.trim() || Object.keys(gradeOwners[student.id] ?? {}).length > 0
+      if (!hasAny) continue
+      for (const [componentIndex, component] of components.entries()) {
+        const raw = grades[student.id]?.[component.id] ?? ''
+        const existingOwner = gradeOwners[student.id]?.[component.id]
+        const shouldSave = raw.trim() !== '' || !!existingOwner || (!!teacherNotes[student.id]?.trim() && componentIndex === 0)
+        if (!shouldSave) continue
+        const teacherId = manager ? (existingOwner || scheduleTeacher) : userId
+        if (!teacherId) { setError(`Tidak ditemukan guru pengampu untuk ${student.full_name}. Tetapkan guru pada jadwal kelas sebelum Admin/Principal membuat nilai baru.`); setSaving(false); return }
+        payload.push({ student_id: student.id, semester_id: semesterId, class_subject_id: subjectId, grading_component_id: component.id, teacher_id: teacherId, score: raw.trim() === '' ? null : Number(raw), teacher_note: teacherNotes[student.id]?.trim() || null, status: submitForReview ? 'submitted' : 'draft' })
+      }
+    }
+    if (payload.length) {
+      const { error: gradeError } = await supabase.from('student_subject_grades').upsert(payload, { onConflict: 'student_id,grading_component_id' })
+      if (gradeError) { setError(`Gagal menyimpan nilai: ${gradeError.message}`); setSaving(false); return }
+    }
+    if (isQuranProgram) {
+      for (const student of students) {
+        const q = quran[student.id] ?? emptyQuran()
+        if (!Object.values(q).some(v => v.trim() !== '')) continue
+        const evaluator = manager ? (quranOwners[student.id] || evaluatorId) : userId
+        if (!evaluator) { setError('Pilih guru evaluator Al-Qur’an terlebih dahulu.'); setSaving(false); return }
+        const qPayload = { student_id: student.id, semester_id: semesterId, evaluator_teacher_id: evaluator, hafalan: q.tahfizh.trim() || null, jilid: q.jilid.trim() || null, tahsin: q.tahsin.trim() || null, makharijul_huruf: q.makharijul_huruf.trim() || null, tajwid: q.tajwid.trim() || null, evaluation_note: q.evaluation_note.trim() || null, status: submitForReview ? 'submitted' : 'draft' }
+        const { error: qError } = await supabase.from('student_quran_evaluations').upsert(qPayload, { onConflict: 'student_id,semester_id' })
+        if (qError) { setError(`Evaluasi Al-Qur’an ${student.full_name} gagal disimpan: ${qError.message}`); setSaving(false); return }
+      }
+    }
+    setMessage(`${submitForReview ? 'Nilai berhasil dikirim untuk review' : 'Draf nilai berhasil disimpan'}: ${payload.length} baris komponen${isQuranProgram ? ' dan evaluasi Al-Qur’an yang diisi' : ''}.`)
+    await loadGradeData(); setSaving(false)
+  }
+
+  async function publishClassReports() {
+    if (!manager || !selectedYear || !students.length) return
+    const ok = window.confirm(`Terbitkan snapshot rapor untuk ${students.length} santri di ${classes.find(c => c.id === classId)?.class_name ?? 'kelas ini'}? Snapshot akan menjadi versi resmi dan tidak diedit langsung.`)
+    if (!ok) return
+    setPublishing(true); setError(''); setMessage('')
+    const semesterIds = semesters.filter(s => s.academic_year_id === academicYearId).map(s => s.id)
+    if (!semesterIds.length) { setError('Tidak ada semester pada tahun akademik ini.'); setPublishing(false); return }
+    const [allSubjectsRes, allComponentsRes, allGradesRes, allQuranRes, existingCardsRes, allSemesterResultsRes, allAnnualResultsRes, annualSettingsRes, attendanceSessionsRes] = await Promise.all([
+      supabase.from('class_subjects').select('id,class_id,subject_id,subject_name_snapshot,display_order').eq('academic_year_id', academicYearId).eq('class_id', classId).order('display_order'),
+      supabase.from('grading_components').select('id,semester_id,class_subject_id,component_code,component_name,weight,display_order,is_required').in('semester_id', semesterIds).eq('is_active', true),
+      supabase.from('student_subject_grades').select('student_id,semester_id,class_subject_id,grading_component_id,teacher_id,score,teacher_note').in('semester_id', semesterIds).in('student_id', students.map(s => s.id)),
+      supabase.from('student_quran_evaluations').select('student_id,semester_id,hafalan,jilid,tahsin,makharijul_huruf,tajwid,kelancaran,evaluation_note').in('semester_id', semesterIds).in('student_id', students.map(s => s.id)),
+      supabase.from('student_report_cards').select('id,student_id,current_version').eq('academic_year_id', academicYearId).in('student_id', students.map(s => s.id)),
+      supabase.from('student_subject_semester_results').select('*').in('semester_id', semesterIds).in('student_id', students.map(s => s.id)),
+      supabase.from('student_subject_annual_results').select('*').eq('academic_year_id', academicYearId).in('student_id', students.map(s => s.id)),
+      supabase.from('annual_grading_settings').select('semester_1_weight,semester_2_weight').eq('academic_year_id', academicYearId).maybeSingle(),
+      supabase.from('student_attendance_sessions').select('id,meeting_date').gte('meeting_date', selectedYear.start_date).lte('meeting_date', selectedYear.end_date),
+    ])
+    const fetchError = allSubjectsRes.error || allComponentsRes.error || allGradesRes.error || allQuranRes.error || existingCardsRes.error || allSemesterResultsRes.error || allAnnualResultsRes.error || annualSettingsRes.error || attendanceSessionsRes.error
+    if (fetchError) { setError(`Gagal menyiapkan data rapor: ${fetchError.message}`); setPublishing(false); return }
+    const subjectRows = allSubjectsRes.data ?? []; const componentRows = allComponentsRes.data ?? []; const gradeRows = allGradesRes.data ?? []; const quranRows = allQuranRes.data ?? []; const cardRows = existingCardsRes.data ?? []
+    const semesterResultRows = allSemesterResultsRes.data ?? []; const annualResultRows = allAnnualResultsRes.data ?? []; const annualSettings = annualSettingsRes.data
+    const attendanceSessionIds = (attendanceSessionsRes.data ?? []).map((x: {id:string}) => x.id)
+    const attendanceRecordsRes = attendanceSessionIds.length ? await supabase.from('student_attendance_records').select('student_id,attendance_status,session_id').in('session_id', attendanceSessionIds).in('student_id', students.map(s => s.id)) : { data: [], error: null }
+    if (attendanceRecordsRes.error) { setError(`Gagal memuat rekap absensi santri: ${attendanceRecordsRes.error.message}`); setPublishing(false); return }
+    const attendanceRows = attendanceRecordsRes.data ?? []
+    if (!annualSettings || Math.abs(Number(annualSettings.semester_1_weight) + Number(annualSettings.semester_2_weight) - 100) > 0.01) { setError('Bobot tahunan belum disimpan atau total bobot Semester 1 dan Semester 2 bukan 100%.'); setPublishing(false); return }
+    if (!annualResultRows.length) { setError('Hasil nilai tahunan belum tersedia. Pastikan nilai kedua semester sudah dikirim untuk review dan komponen masing-masing berbobot 100%.'); setPublishing(false); return }
+    for (const student of students) {
+      const rows = annualResultRows.filter((row: any) => row.student_id === student.id)
+      const missingSubject = subjectRows.some((subject: any) => !rows.some((row: any) => row.subject_id === subject.subject_id))
+      if (!rows.length || missingSubject || rows.some((row: any) => !row.is_annual_complete || row.annual_final_score == null)) { setError(`Nilai tahunan ${student.full_name} belum lengkap. Pastikan seluruh mata pelajaran memiliki nilai Semester 1 dan 2 yang lengkap, bobot komponen 100%, lalu kirim untuk review.`); setPublishing(false); return }
+    }
+    let published = 0
+    for (const student of students) {
+      const existing = cardRows.find((c: {student_id:string}) => c.student_id === student.id)
+      const nextVersion = Number(existing?.current_version ?? 0) + 1
+      const reportData = {
+        student: { id: student.id, student_number: student.student_number, full_name: student.full_name },
+        class: { id: classId, name: classes.find(c => c.id === classId)?.class_name ?? '' },
+        program_name: selectedProgram?.program_name ?? '',
+        academic_year: selectedYear,
+        semesters: semesters.filter(s => s.academic_year_id === academicYearId),
+        attendance: {
+          present: attendanceRows.filter((a: any) => a.student_id === student.id && a.attendance_status === 'present').length,
+          permission: attendanceRows.filter((a: any) => a.student_id === student.id && a.attendance_status === 'permission').length,
+          sick: attendanceRows.filter((a: any) => a.student_id === student.id && a.attendance_status === 'sick').length,
+          alpha: attendanceRows.filter((a: any) => a.student_id === student.id && a.attendance_status === 'alpha').length,
+        },
+        teacher_notes: (gradeRows as any[]).filter(g => g.student_id === student.id && g.teacher_note).map(g => g.teacher_note),
+        subjects: (annualResultRows as any[]).filter(row => row.student_id === student.id).map(row => ({
+          subject_id: row.subject_id, subject_name: row.subject_name,
+          annual_final_score: row.annual_final_score, semester_1_score: row.semester_1_score, semester_2_score: row.semester_2_score,
+          semester_1_weight: row.semester_1_weight, semester_2_weight: row.semester_2_weight, is_annual_complete: row.is_annual_complete,
+          semester_1_class_subject_id: row.semester_1_class_subject_id, semester_2_class_subject_id: row.semester_2_class_subject_id,
+          semester_results: (semesterResultRows as any[]).filter(sr => sr.student_id === student.id && sr.subject_id === row.subject_id),
+          component_details: (componentRows as any[]).filter(c => c.class_subject_id === row.semester_1_class_subject_id || c.class_subject_id === row.semester_2_class_subject_id).map(c => ({ ...c, score: (gradeRows as any[]).find(g => g.student_id === student.id && g.grading_component_id === c.id)?.score ?? null })),
+        })),
+        quran_evaluations: quranRows.filter((q: {student_id:string}) => q.student_id === student.id),
+        generated_at: new Date().toISOString(),
+      }
+      let reportCardId = existing?.id
+      if (!reportCardId) {
+        const { data: created, error: createError } = await supabase.from('student_report_cards').insert({ student_id: student.id, academic_year_id: academicYearId, status: 'draft', current_version: 0, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }).select('id').single()
+        if (createError || !created) { setError(`Gagal membuat rapor ${student.full_name}: ${createError?.message ?? 'ID tidak dikembalikan.'}`); setPublishing(false); return }
+        reportCardId = created.id
+      }
+      const { error: snapError } = await supabase.from('student_report_snapshots').insert({ report_card_id: reportCardId, version_number: nextVersion, report_data: reportData, signer_name: 'Ustadz Muhammad bin Husein Alhabsyi', signer_title: 'Pengasuh Madrasah', approved_at: new Date().toISOString(), published_at: new Date().toISOString(), published_by: userId })
+      if (snapError) { setError(`Gagal menyimpan snapshot ${student.full_name}: ${snapError.message}`); setPublishing(false); return }
+      const now = new Date().toISOString()
+      const { error: updateError } = await supabase.from('student_report_cards').update({ status: 'published', current_version: nextVersion, approved_at: now, approved_by: userId, published_at: now, published_by: userId, updated_at: now }).eq('id', reportCardId)
+      if (updateError) { setError(`Snapshot ${student.full_name} tersimpan, tetapi status rapor gagal diperbarui: ${updateError.message}`); setPublishing(false); return }
+      const { error: auditError } = await supabase.from('student_report_audit_logs').insert({ report_card_id: reportCardId, actor_id: userId, action: existing ? 'republished' : 'published', old_status: existing ? 'published' : 'draft', new_status: 'published', description: `Snapshot rapor versi ${nextVersion} diterbitkan oleh ${role}.`, metadata: { version_number: nextVersion } })
+      if (auditError) { setError(`Rapor ${student.full_name} sudah terbit, tetapi pencatatan audit gagal: ${auditError.message}`); setPublishing(false); return }
+      setPublishedReportData(prev => ({ ...prev, [student.id]: reportData }))
+      published++
+    }
+    setPreviewStudentId(students[0]?.id ?? '')
+    setMessage(`Berhasil menerbitkan ${published} snapshot rapor. Setiap snapshot menyimpan data nilai dan evaluasi pada saat penerbitan.`)
+    setPublishing(false)
+  }
+
+  if (loading && !years.length) return <div style={{ ...panel, marginTop: 18 }}>Memuat data penilaian...</div>
+
+  return <main style={{ marginTop: 18, color: '#20352a' }}>
+    <section style={{ padding: 18, borderRadius: 16, marginBottom: 14, background: 'linear-gradient(130deg,#075b3a,#0a7650)', border: '1px solid #c5a04b', color: '#fff' }}>
+      <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.4, color: '#f4dfaa' }}>MODUL AKADEMIK • SIA GURU</div>
+      <h2 style={{ margin: '7px 0', fontSize: 22 }}>{manager ? 'Pengelolaan Penilaian & Koreksi Nilai' : 'Input Nilai Santri'}</h2>
+      <p style={{ margin: 0, fontSize: 13, color: '#e3f1e8', lineHeight: 1.5 }}>{manager ? 'Kelola komponen dan bobot, koreksi nilai, serta terbitkan snapshot rapor.' : 'Isi dan perbarui nilai sesuai mata pelajaran yang menjadi penugasan Anda.'}</p>
+    </section>
+    {error && <div role="alert" style={{ ...panel, borderColor: '#efc2bd', background: '#fff7f6', color: '#9d3028', fontSize: 13 }}>{error}</div>}
+    {message && <div role="status" style={{ ...panel, borderColor: '#b9ddc7', background: '#f3fbf5', color: '#17633d', fontSize: 13 }}>{message}</div>}
+    <section style={panel}>
+      <h3 style={{ margin: '0 0 13px', color: '#075b3a', fontSize: 16 }}>1. Pilih Periode dan Kelas</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 320px),1fr))', gap: 14, alignItems: 'start' }}>
+        <div><label style={label}>Tahun Akademik</label><select style={field} value={academicYearId} onChange={e => { setAcademicYearId(e.target.value); setSemesterId(''); setSubjectId('') }}><option value="">Pilih tahun</option>{years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}</select></div>
+        <div><label style={label}>Semester {manager ? '(dapat memilih periode lama)' : 'Aktif'}</label><select style={field} value={semesterId} onChange={e => setSemesterId(e.target.value)}><option value="">Pilih semester</option>{availableSemesters.map(s => <option key={s.id} value={s.id}>{s.semester_name}{s.status !== 'active' || !s.input_enabled ? ' · Ditutup' : ''}</option>)}</select></div>
+        <div><label style={label}>Program</label><select style={field} value={programId} onChange={e => { setProgramId(e.target.value); setSubjectId('') }}><option value="">Pilih program</option>{programs.map(p => <option key={p.id} value={p.id}>{p.program_name}</option>)}</select></div>
+        <div><label style={label}>Kelas</label><select style={field} value={classId} onChange={e => { setClassId(e.target.value); setSubjectId('') }}><option value="">Pilih kelas</option>{classes.filter(c => c.program_id === programId).map(c => <option key={c.id} value={c.id}>{c.class_name}</option>)}</select></div>
+        <div><label style={label}>Mata Pelajaran</labe
    
