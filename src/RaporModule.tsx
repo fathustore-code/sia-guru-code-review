@@ -110,13 +110,27 @@ export default function RaporModule({ role }: Props) {
     if (initialSemester) setSemesterId(initialSemester.id)
     const initialProgram = programRows[0]
     if (initialProgram) { setProgramId(initialProgram.id); const initialClass = classRows.find(c => c.program_id === initialProgram.id); if (initialClass) setClassId(initialClass.id) }
+    
     if (manager) {
-      const { data: teacherRows, error: teacherError } = await supabase.from('teachers').select('id')
-      if (!teacherError && teacherRows?.length) {
-        const ids = teacherRows.map((x: {id:string}) => x.id)
-        const { data: userRows } = await supabase.from('users').select('id,full_name').in('id', ids).eq('role', 'teacher').eq('is_active', true).order('full_name')
-        const list = (userRows ?? []).map((x: {id:string;full_name:string}) => ({ id: x.id, name: x.full_name })) as Evaluator[]
-        setEvaluators(list); setEvaluatorId(list[0]?.id ?? '')
+      const { data: userRows, error: userError } = await supabase
+        .from('users')
+        .select('id, full_name')
+        .eq('role', 'teacher')
+        .eq('is_active', true)
+        .order('full_name')
+
+      if (userError) {
+        setError(`Gagal memuat daftar guru: ${userError.message}`)
+      } else {
+        const list = (userRows ?? []).map(
+          (x: { id: string; full_name: string }) => ({
+            id: x.id,
+            name: x.full_name,
+          })
+        ) as Evaluator[]
+
+        setEvaluators(list)
+        setEvaluatorId(list[0]?.id ?? '')
       }
     }
     setLoading(false)
