@@ -364,74 +364,51 @@ export default function RaporModule({ role }: Props) {
   function setScore(studentId: string, componentId: string, value: string) { setGrades(p => ({ ...p, [studentId]: { ...(p[studentId] ?? {}), [componentId]: value } })) }
   function setQuranValue(studentId: string, key: keyof QuranDraft, value: string) { setQuran(p => ({ ...p, [studentId]: { ...(p[studentId] ?? emptyQuran()), [key]: value } })) }
 
-  async function initializeComponents() {
-    if (!manager || !selectedSemester || !subjectId) return
-    setConfigSaving(true); setError(''); setMessage('')
-    const standardComponents = defaultComponents(selectedSemester.semester_number)
-    const allowedCodes = standardComponents.map(c => c.component_code)
+  
+async function initializeComponents() {
+  if (!manager || !selectedSemester || !subjectId) return
 
-    const { data: existingRows, error: existingError } = await supabase
-      .from('grading_components')
-      .select('id,component_code,is_active')
-      .eq('semester_id', semesterId)
-      .eq('class_subject_id', subjectId)
+  setConfigSaving(true)
+  setError('')
+  setMessage('')
 
-    if (existingError) {
-      setError(`Gagal memeriksa komponen: ${existingError.message}`)
-      setConfigSaving(false)
+  try {
+    const standardComponents = defaultComponents(
+      selectedSemester.semester_number
+    )
+
+    const { error: syncError } = await supabase.rpc(
+      'sia_sync_grading_components',
+      {
+        p_semester_id: semesterId,
+        p_class_subject_id: subjectId,
+        p_components: standardComponents,
+      }
+    )
+
+    if (syncError) {
+      setError(
+        `Gagal menyiapkan komponen penilaian: ${syncError.message}`
+      )
       return
     }
 
-    const allRows = (existingRows ?? []) as { id: string; component_code: string; is_active: boolean }[]
-    const obsoleteIds = allRows.filter(row => row.is_active && !allowedCodes.includes(row.component_code)).map(row => row.id)
-    if (obsoleteIds.length) {
-      const { error: deactivateError } = await supabase
-        .from('grading_components')
-        .update({ is_active: false })
-        .in('id', obsoleteIds)
-      if (deactivateError) {
-        setError(`Gagal menonaktifkan komponen yang tidak digunakan: ${deactivateError.message}`)
-        setConfigSaving(false)
-        return
-      }
-    }
+    setMessage(
+      'Tiga komponen standar berhasil disiapkan. UKD 1, UKD 2, dan UAS telah tersinkronisasi.'
+    )
 
-    for (const component of standardComponents) {
-      const existing = allRows.find(row => row.component_code === component.component_code)
-      if (existing) {
-        const { error: activateError } = await supabase
-          .from('grading_components')
-          .update({
-            component_name: component.component_name,
-            display_order: component.display_order,
-            is_required: true,
-            is_active: true,
-          })
-          .eq('id', existing.id)
-        if (activateError) {
-          setError(`Gagal mengaktifkan ${component.component_name}: ${activateError.message}`)
-          setConfigSaving(false)
-          return
-        }
-      } else {
-        const { error: insertError } = await supabase.from('grading_components').insert({
-          semester_id: semesterId,
-          class_subject_id: subjectId,
-          ...component,
-          is_active: true,
-        })
-        if (insertError) {
-          setError(`Gagal membuat ${component.component_name}: ${insertError.message}`)
-          setConfigSaving(false)
-          return
-        }
-      }
-    }
-
-    setMessage('Tiga komponen standar berhasil disiapkan: UKD 1, UKD 2, dan UAS sesuai semester. Bobot yang sudah ada tetap dipertahankan.')
     await loadGradeData()
+  } catch (err: any) {
+    setError(
+      `Terjadi kesalahan saat menyiapkan komponen: ${
+        err?.message ?? 'Kesalahan tidak diketahui'
+      }`
+    )
+  } finally {
     setConfigSaving(false)
   }
+}
+
   async function updateComponent(component: Component, patch: Partial<Component>) {
     setConfigSaving(true); setError(''); setMessage('')
     const { error: updateError } = await supabase.from('grading_components').update({ weight: patch.weight ?? component.weight, is_required: patch.is_required ?? component.is_required, component_name: patch.component_name ?? component.component_name, display_order: patch.display_order ?? component.display_order, is_active: patch.is_active ?? component.is_active }).eq('id', component.id)
