@@ -280,22 +280,22 @@ export default function RaporModule({ role }: Props) {
     }
 
     setAssignments(assignmentRows)
-
-    const assignedIds = new Set(
-      assignmentRows
-        .filter(
-          x =>
-            !activeSemester ||
-            (
-              x.effective_from <= activeSemester.end_date &&
-              (
-                !x.effective_until ||
-                x.effective_until >= activeSemester.start_date
-              )
-            )
+const assignedIds = new Set(
+  assignmentRows
+    .filter(
+      x =>
+        !manager ||
+        !activeSemester ||
+        (
+          x.effective_from <= activeSemester.end_date &&
+          (
+            !x.effective_until ||
+            x.effective_until >= activeSemester.start_date
+          )
         )
-        .map(x => x.class_subject_id)
     )
+    .map(x => x.class_subject_id)
+)
 
     const allowedSubjects = manager
       ? subjectRows
