@@ -10,7 +10,8 @@ type Props = {
   subjectResults?: Array<{ subject_name: string; score: number | null; predicate?: string | null }>
   attendance?: { present: number; permission: number; sick: number; alpha?: number } | null
   quran?: { tahfizh?: string | null; jilid?: string | null; tahsin?: string | null; makharijul_huruf?: string | null; tajwid?: string | null } | null
-  teacherNote?: string
+    teacherNote?: string
+  showSupplementarySections?: boolean
   logoSrc?: string
 }
 
@@ -24,9 +25,10 @@ export default function ReportCardDesignPreview({
   academicYear = '',
   subjects = previewSubjects,
   subjectResults = [],
-  attendance = null,
+    attendance = null,
   quran = null,
   teacherNote = '',
+  showSupplementarySections = true,
   logoSrc = '/logo-madrasah.png',
 }: Props) {
   const [layout, setLayout] = useState<'digital' | 'print'>('digital')
@@ -180,6 +182,8 @@ export default function ReportCardDesignPreview({
                   </tbody>
                 </table>
               </section>
+                            {showSupplementarySections && (
+                <>
 
               <section className="ri-panel">
                 <h3 className="ri-panel-title"><span className="ri-icon">▦</span> B. KEHADIRAN</h3>
@@ -205,10 +209,12 @@ export default function ReportCardDesignPreview({
                 <div style={{fontSize:'5.8pt',color:'#7c897f',marginTop:'1mm'}}>Diagram batang dan angka akan mengikuti hasil evaluasi yang diinput; bagian yang belum dinilai tetap kosong.</div>
               </section>
 
-              <section className="ri-panel">
+                            <section className="ri-panel">
                 <h3 className="ri-panel-title"><span className="ri-icon">✎</span> D. CATATAN GURU</h3>
                 <div className="ri-note">{teacherNote || 'Belum ada catatan guru.'}</div>
               </section>
+                </>
+              )}
 
               <div className="ri-signrow">
                 <div className="ri-prayer">“Semoga Allah memberikan keberkahan ilmu, memperindah adab, dan memudahkan setiap langkah dalam menuntut ilmu.”</div>
