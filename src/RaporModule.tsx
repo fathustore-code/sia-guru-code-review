@@ -82,7 +82,10 @@ export default function RaporModule({ role }: Props) {
   const selectedProgram = programs.find(x => x.id === programId)
   const selectedSubject = subjects.find(x => x.id === subjectId)
   const isQuranProgram = (selectedProgram?.program_code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '') === 'ALQURAN'
-  const availableSemesters = useMemo(() => semesters.filter(s => s.academic_year_id === academicYearId && (manager || (s.status === 'active' && s.input_enabled && (!s.input_start_date || today() >= s.input_start_date) && (!s.input_end_date || today() <= s.input_end_date)))), [semesters, academicYearId, manager])
+  const availableSemesters = useMemo(
+  () => semesters.filter(s => s.academic_year_id === academicYearId),
+  [semesters, academicYearId]
+)
   const visibleStudents = useMemo(() => { const term = search.trim().toLocaleLowerCase('id-ID'); return students.filter(s => !term || s.full_name.toLocaleLowerCase('id-ID').includes(term) || (s.student_number ?? '').toLocaleLowerCase('id-ID').includes(term)) }, [students, search])
   const weightTotal = components.filter(c => c.is_active).reduce((sum, c) => sum + Number(c.weight || 0), 0)
   const weightsValid = components.length > 0 && Math.abs(weightTotal - 100) < 0.01
