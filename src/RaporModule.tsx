@@ -722,10 +722,6 @@ const assignedIds = new Set(
     setPreviewing(false)
   }
 
-
-  function setScore(studentId: string, componentId: string, value: string) {
-
-
   function setScore(studentId: string, componentId: string, value: string) { setGrades(p => ({ ...p, [studentId]: { ...(p[studentId] ?? {}), [componentId]: value } })) }
   function setQuranValue(studentId: string, key: keyof QuranDraft, value: string) { setQuran(p => ({ ...p, [studentId]: { ...(p[studentId] ?? emptyQuran()), [key]: value } })) }
 
