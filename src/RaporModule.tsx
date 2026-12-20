@@ -71,9 +71,11 @@ export default function RaporModule({ role }: Props) {
   const [annualSettingExists, setAnnualSettingExists] = useState(false)
   const [publishedReportData, setPublishedReportData] = useState<Record<string, any>>({})
   const [previewStudentId, setPreviewStudentId] = useState('')
-  const [draftPreviewData, setDraftPreviewData] = useState<Record<string, any>>({})
-const [draftPreviewStudentId, setDraftPreviewStudentId] = useState('')
-const [previewing, setPreviewing] = useState(false)
+    const [draftPreviewData, setDraftPreviewData] = useState<Record<string, any>>({})
+  const [draftPreviewStudentId, setDraftPreviewStudentId] = useState('')
+  const [teacherPreviewData, setTeacherPreviewData] = useState<Record<string, any>>({})
+  const [teacherPreviewStudentId, setTeacherPreviewStudentId] = useState('')
+  const [previewing, setPreviewing] = useState(false)
 
   const selectedYear = years.find(x => x.id === academicYearId)
   const selectedSemester = semesters.find(x => x.id === semesterId)
@@ -601,6 +603,127 @@ const assignedIds = new Set(
 
     setPreviewing(false)
   }
+    // Pratinjau khusus guru: hanya mata pelajaran yang ditugaskan
+  // pada kedua semester dan memiliki nilai tahunan lengkap.
+  async function previewTeacherReports() {
+    if (manager || !selectedYear || !students.length) return
+
+    const semester1 = semesters.find(
+      s => s.academic_year_id === academicYearId &&
+        s.semester_number === 1
+    )
+
+    const semester2 = semesters.find(
+      s => s.academic_year_id === academicYearId &&
+        s.semester_number === 2
+    )
+
+    if (!semester1 || !semester2) {
+      setError('Semester 1 dan Semester 2 belum tersedia pada tahun akademik ini.')
+      return
+    }
+
+    setPreviewing(true)
+    setError('')
+    setMessage('')
+    setTeacherPreviewData({})
+    setTeacherPreviewStudentId('')
+
+    const studentIds = students.map(s => s.id)
+
+    const { data, error: resultError } = await supabase
+      .from('student_subject_annual_results')
+      .select(`
+        student_id,
+        subject_id,
+        subject_name,
+        annual_final_score,
+        is_annual_complete,
+        semester_1_class_subject_id,
+        semester_2_class_subject_id
+      `)
+      .eq('academic_year_id', academicYearId)
+      .in('student_id', studentIds)
+
+    if (resultError) {
+      setError('Gagal memuat pratinjau nilai tahunan: ' + resultError.message)
+      setPreviewing(false)
+      return
+    }
+
+    // Memastikan guru benar-benar ditugaskan pada kedua semester.
+    const hasSemesterAssignment = (
+      classSubjectId: string | null,
+      semester: Semester
+    ) => {
+      if (!classSubjectId) return false
+
+      return assignments.some(a =>
+        a.class_subject_id === classSubjectId &&
+        a.effective_from <= semester.end_date &&
+        (
+          !a.effective_until ||
+          a.effective_until >= semester.start_date
+        )
+      )
+    }
+
+    const nextPreview: Record<string, any> = {}
+
+    for (const student of students) {
+      const ownSubjectRows = (data ?? []).filter((row: any) =>
+        row.student_id === student.id &&
+        row.is_annual_complete === true &&
+        row.annual_final_score !== null &&
+        row.semester_1_class_subject_id &&
+        row.semester_2_class_subject_id &&
+        hasSemesterAssignment(
+          row.semester_1_class_subject_id,
+          semester1
+        ) &&
+        hasSemesterAssignment(
+          row.semester_2_class_subject_id,
+          semester2
+        )
+      )
+
+      if (!ownSubjectRows.length) continue
+
+      nextPreview[student.id] = {
+        student: {
+          id: student.id,
+          student_number: student.student_number,
+          full_name: student.full_name,
+        },
+        class: {
+          id: classId,
+          name: classes.find(c => c.id === classId)?.class_name ?? '',
+        },
+        program_name: selectedProgram?.program_name ?? '',
+        academic_year: selectedYear,
+        subjects: ownSubjectRows.map((row: any) => ({
+          subject_name: row.subject_name,
+          annual_final_score: row.annual_final_score,
+        })),
+      }
+    }
+
+    setTeacherPreviewData(nextPreview)
+
+    const firstStudentId = Object.keys(nextPreview)[0] ?? ''
+    setTeacherPreviewStudentId(firstStudentId)
+
+    if (firstStudentId) {
+      setMessage('Pratinjau nilai tahunan mata pelajaran Anda berhasil disiapkan.')
+    } else {
+      setMessage('Belum ditemukan nilai tahunan lengkap untuk mata pelajaran yang Anda ampu pada kedua semester.')
+    }
+
+    setPreviewing(false)
+  }
+
+
+  function setScore(studentId: string, componentId: string, value: string) {
 
 
   function setScore(studentId: string, componentId: string, value: string) { setGrades(p => ({ ...p, [studentId]: { ...(p[studentId] ?? {}), [componentId]: value } })) }
@@ -874,7 +997,72 @@ async function initializeComponents() {
       {students.length === 0 && <p style={{ color: '#68766d', fontSize: 13 }}>Belum ada santri aktif pada kelas dan tahun akademik ini.</p>}
       {subjectId && components.length > 0 && <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8, marginTop: 14 }}><button type="button" style={secondary} disabled={saving || loading || (!manager && !inputOpen)} onClick={() => void saveAll(false)}>{saving ? 'Menyimpan...' : 'Simpan Draf'}</button><button type="button" style={primary} disabled={saving || loading || (!manager && !inputOpen)} onClick={() => void saveAll(true)}>{saving ? 'Memproses...' : 'Kirim Nilai untuk Review'}</button></div>}
     </section>
-    
+        {!manager && <section style={panel}>
+      <h3 style={{ margin: '0 0 8px', color: '#075b3a', fontSize: 16 }}>
+        3. Pratinjau Nilai Tahunan Saya
+      </h3>
+
+      <p style={{ margin: '0 0 12px', color: '#68766d', fontSize: 12, lineHeight: 1.55 }}>
+        Lihat hasil nilai tahunan santri untuk mata pelajaran yang Anda ampu.
+        Nilai hanya ditampilkan jika penugasan dan hasil kedua semester lengkap.
+      </p>
+
+      <button
+        type="button"
+        style={secondary}
+        disabled={previewing || loading || !students.length || !academicYearId}
+        onClick={() => void previewTeacherReports()}
+      >
+        {previewing ? 'Menyiapkan pratinjau...' : 'Muat Pratinjau Nilai Tahunan'}
+      </button>
+
+      {Object.keys(teacherPreviewData).length > 0 && <>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0,1fr)',
+          gap: 10,
+          margin: '14px 0 12px'
+        }}>
+          <div>
+            <label style={label}>Pilih santri</label>
+            <select
+              style={field}
+              value={teacherPreviewStudentId}
+              onChange={e => setTeacherPreviewStudentId(e.target.value)}
+            >
+              {students
+                .filter(s => teacherPreviewData[s.id])
+                .map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.full_name}
+                  </option>
+                ))}
+            </select>
+          </div>
+        </div>
+
+        {teacherPreviewStudentId &&
+          teacherPreviewData[teacherPreviewStudentId] &&
+          (() => {
+            const report = teacherPreviewData[teacherPreviewStudentId]
+
+            return (
+              <ReportCardDesignPreview
+                studentName={report.student.full_name}
+                studentNumber={report.student.student_number ?? ''}
+                programName={report.program_name}
+                className={report.class.name}
+                academicYear={report.academic_year.name}
+                subjectResults={report.subjects.map((x: any) => ({
+                  subject_name: x.subject_name,
+                  score: x.annual_final_score,
+                }))}
+                showSupplementarySections={false}
+              />
+            )
+          })()}
+      </>}
+    </section>}
     {manager && <section style={panel}>
       <h3 style={{ margin: '0 0 8px', color: '#075b3a', fontSize: 16 }}>
         4. Pratinjau Rapor Sebelum Publish
