@@ -746,15 +746,10 @@ const assignedIds = new Set(
     if (firstStudentId) {
       setMessage('Pratinjau nilai tahunan mata pelajaran Anda berhasil disiapkan.')
     } else {
+      
       const fetchedRows = data ?? []
       const completeRows = fetchedRows.filter((row: any) =>
         row.is_annual_complete === true && row.annual_final_score !== null
-      )
-      const matchedStudentRows = fetchedRows.filter((row: any) =>
-        studentIds.includes(row.student_id)
-      )
-      const matchingCompleteRows = completeRows.filter((row: any) =>
-        studentIds.includes(row.student_id)
       )
       const sampleRow = fetchedRows[0] ?? {}
       const rawFlag = sampleRow.is_annual_complete
@@ -772,21 +767,6 @@ const assignedIds = new Set(
         ' | Baris diterima: ' + fetchedRows.length +
         ' | Baris lolos pemeriksaan lengkap: ' + completeRows.length
       )
-
-      /* Rincian diagnostik tambahan menggantikan pesan ringkas lama. */
-      /*
-      setMessage(
-        'DIAGNOSTIK PRATINJAU — ' +
-        'Tahun akademik ID: ' + academicYearId +
-        ' | Santri pada aplikasi: ' + studentIds.length +
-        ' | ID mapel dari penugasan: ' + [...assignedSubjectIds].join(', ') +
-        ' | Baris diterima dari Supabase: ' + fetchedRows.length +
-        ' | Baris dengan santri cocok: ' + matchedStudentRows.length +
-        ' | Baris lengkap: ' + completeRows.length +
-        ' | Baris lengkap dan santri cocok: ' + matchingCompleteRows.length +
-        ' | Hasil pratinjau: ' + Object.keys(nextPreview).length
-      )
-      */
     }
 
     setPreviewing(false)
