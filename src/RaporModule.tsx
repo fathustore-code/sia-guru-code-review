@@ -1174,7 +1174,7 @@ async function initializeComponents() {
             <span><strong>Mode Evaluasi Al-Qur’an Dewasa / Ummi Dewasa</strong><br /><span style={{ color: '#68796d', fontSize: 11 }}>Pilih santri peserta dari seluruh program tanpa memilih kelas atau mata pelajaran resmi.</span></span>
           </label>
           {!isQuranEvaluationSemester && <p style={{ margin: '7px 0 0', color: '#8a6a28', fontSize: 11 }}>Evaluasi Al-Qur’an tersedia pada Semester 2.</p>}
-          {isQuranCrossProgramMode && <p style={{ margin: '7px 0 0', color: '#68796d', fontSize: 11 }}>Daftar di bawah mencakup santri aktif yang terdaftar pada tahun akademik ini. Pilih hanya peserta Ummi Dewasa yang benar-benar Anda ajar.</p>}
+          {isCrossProgramQuranMode && <p style={{ margin: '7px 0 0', color: '#68796d', fontSize: 11 }}>Daftar di bawah mencakup santri aktif yang terdaftar pada tahun akademik ini. Pilih hanya peserta Ummi Dewasa yang benar-benar Anda ajar.</p>}
         </div>}
         {!isCrossProgramQuranMode && <>
           <div><label style={label}>Program</label><select style={field} value={programId} onChange={e => { setProgramId(e.target.value); setSubjectId('') }}><option value="">Pilih program</option>{programs.map(p => <option key={p.id} value={p.id}>{p.program_name}</option>)}</select></div>
